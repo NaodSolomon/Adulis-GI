@@ -9,7 +9,7 @@ Source of truth for sequencing: [AGI-21 Master Work Order Register](AGI-21_Maste
 | AGI-L0-003 | Authentication and authorization | **Accepted and integrated** (local); hosted verification deferred | PR #2 merged as `9bdce7a`; CI 46883596444 / 46884146832. [Report](../reports/AGI-L0-003.md), [integration](../reports/AGI-L0-003-integration.md) |
 | AGI-L0-004 | Application shell and design system | **Local: implemented and verified; unmerged (AGI-BATCH-001)** | [Report](../reports/AGI-L0-004.md). Branch `work/agi-l0-004` |
 | AGI-L0-005 | Foundation release gate | **Local gate: PASS** (1 medium local-environment finding). **Hosted gate: not run** | [Report](../reports/AGI-L0-005.md). Branch `work/agi-l0-005` |
-| AGI-L1-001 | Core intelligence schema | Authorized (AGI-BATCH-001), not started | |
+| AGI-L1-001 | Core intelligence schema | **Local: implemented and verified; unmerged (AGI-BATCH-001)** | [Report](../reports/AGI-L1-001.md). Migration `0002` |
 | AGI-L1-002 | Opportunity library and quick capture | Authorized (AGI-BATCH-001), not started | |
 | AGI-L1-003 | Investor and organization directories | Authorized (AGI-BATCH-001), not started | |
 | AGI-L1-004 | Startup and funding report directories | Authorized (AGI-BATCH-001), not started | |

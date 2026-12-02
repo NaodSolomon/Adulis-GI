@@ -10,3 +10,8 @@ peerDependencyRules:
     eslint-plugin-react>eslint: "10"
     eslint-plugin-import>eslint: "10"
     eslint-plugin-jsx-a11y>eslint: "10"
+
+# esbuild (via drizzle-kit and tsx) ships prebuilt platform binaries as optional dependencies, so its
+# install script is unnecessary. Keeping install scripts blocked is the least-privilege default.
+ignoredBuiltDependencies:
+  - esbuild

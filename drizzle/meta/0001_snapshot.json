@@ -1,0 +1,654 @@
+{
+  "id": "5943307e-78c8-4557-aff3-de0dbb8bebf9",
+  "prevId": "ddd0fa59-a120-429a-b684-16ab2be5f4d8",
+  "version": "7",
+  "dialect": "postgresql",
+  "tables": {
+    "agi.account": {
+      "name": "account",
+      "schema": "agi",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "auth_subject": {
+          "name": "auth_subject",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "email": {
+          "name": "email",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "display_name": {
+          "name": "display_name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "status": {
+          "name": "status",
+          "type": "account_status",
+          "typeSchema": "agi",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'active'"
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "revoked_at": {
+          "name": "revoked_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "account_auth_subject_live_uq": {
+          "name": "account_auth_subject_live_uq",
+          "columns": [
+            {
+              "expression": "auth_subject",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "with": {},
+          "method": "btree",
+          "where": "\"agi\".\"account\".\"status\" <> 'revoked'",
+          "concurrently": false
+        },
+        "account_email_live_uq": {
+          "name": "account_email_live_uq",
+          "columns": [
+            {
+              "expression": "email",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "with": {},
+          "method": "btree",
+          "where": "\"agi\".\"account\".\"status\" <> 'revoked'",
+          "concurrently": false
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "account_email_normalized": {
+          "name": "account_email_normalized",
+          "value": "\"agi\".\"account\".\"email\" = lower(btrim(\"agi\".\"account\".\"email\"))"
+        },
+        "account_revoked_consistent": {
+          "name": "account_revoked_consistent",
+          "value": "(\"agi\".\"account\".\"status\" = 'revoked') = (\"agi\".\"account\".\"revoked_at\" is not null)"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "agi.audit_event": {
+      "name": "audit_event",
+      "schema": "agi",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "at": {
+          "name": "at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "actor_type": {
+          "name": "actor_type",
+          "type": "actor_type",
+          "typeSchema": "agi",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "actor_id": {
+          "name": "actor_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "action": {
+          "name": "action",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "target_type": {
+          "name": "target_type",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "target_id": {
+          "name": "target_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "outcome": {
+          "name": "outcome",
+          "type": "audit_outcome",
+          "typeSchema": "agi",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "request_id": {
+          "name": "request_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "diff": {
+          "name": "diff",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "audit_event_at_idx": {
+          "name": "audit_event_at_idx",
+          "columns": [
+            {
+              "expression": "at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "with": {},
+          "method": "btree",
+          "concurrently": false
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "agi.invitation": {
+      "name": "invitation",
+      "schema": "agi",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "email": {
+          "name": "email",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "token_hash": {
+          "name": "token_hash",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "issuer_kind": {
+          "name": "issuer_kind",
+          "type": "issuer_kind",
+          "typeSchema": "agi",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "invited_by": {
+          "name": "invited_by",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "expires_at": {
+          "name": "expires_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "claim_id": {
+          "name": "claim_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "claim_expires_at": {
+          "name": "claim_expires_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "accepted_at": {
+          "name": "accepted_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "accepted_account_id": {
+          "name": "accepted_account_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "revoked_at": {
+          "name": "revoked_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "revoke_reason": {
+          "name": "revoke_reason",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "invitation_open_email_uq": {
+          "name": "invitation_open_email_uq",
+          "columns": [
+            {
+              "expression": "email",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "with": {},
+          "method": "btree",
+          "where": "\"agi\".\"invitation\".\"accepted_at\" is null and \"agi\".\"invitation\".\"revoked_at\" is null",
+          "concurrently": false
+        }
+      },
+      "foreignKeys": {
+        "invitation_invited_by_account_id_fk": {
+          "name": "invitation_invited_by_account_id_fk",
+          "tableFrom": "invitation",
+          "columnsFrom": [
+            "invited_by"
+          ],
+          "tableTo": "account",
+          "schemaTo": "agi",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        },
+        "invitation_accepted_account_id_account_id_fk": {
+          "name": "invitation_accepted_account_id_account_id_fk",
+          "tableFrom": "invitation",
+          "columnsFrom": [
+            "accepted_account_id"
+          ],
+          "tableTo": "account",
+          "schemaTo": "agi",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "invitation_token_hash_unique": {
+          "name": "invitation_token_hash_unique",
+          "columns": [
+            "token_hash"
+          ],
+          "nullsNotDistinct": false
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "invitation_email_normalized": {
+          "name": "invitation_email_normalized",
+          "value": "\"agi\".\"invitation\".\"email\" = lower(btrim(\"agi\".\"invitation\".\"email\"))"
+        },
+        "invitation_issuer_consistent": {
+          "name": "invitation_issuer_consistent",
+          "value": "(\"agi\".\"invitation\".\"issuer_kind\" = 'account') = (\"agi\".\"invitation\".\"invited_by\" is not null)"
+        },
+        "invitation_lifetime_48h": {
+          "name": "invitation_lifetime_48h",
+          "value": "\"agi\".\"invitation\".\"expires_at\" <= \"agi\".\"invitation\".\"created_at\" + interval '48 hours'"
+        },
+        "invitation_single_outcome": {
+          "name": "invitation_single_outcome",
+          "value": "not (\"agi\".\"invitation\".\"accepted_at\" is not null and \"agi\".\"invitation\".\"revoked_at\" is not null)"
+        },
+        "invitation_accept_consistent": {
+          "name": "invitation_accept_consistent",
+          "value": "(\"agi\".\"invitation\".\"accepted_at\" is null) = (\"agi\".\"invitation\".\"accepted_account_id\" is null)"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "agi.rate_limit": {
+      "name": "rate_limit",
+      "schema": "agi",
+      "columns": {
+        "key": {
+          "name": "key",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "window_start": {
+          "name": "window_start",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "count": {
+          "name": "count",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "agi.seat_reservation": {
+      "name": "seat_reservation",
+      "schema": "agi",
+      "columns": {
+        "seat_no": {
+          "name": "seat_no",
+          "type": "smallint",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "state": {
+          "name": "state",
+          "type": "seat_state",
+          "typeSchema": "agi",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'available'"
+        },
+        "invitation_id": {
+          "name": "invitation_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "account_id": {
+          "name": "account_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "expires_at": {
+          "name": "expires_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "seat_reservation_invitation_id_invitation_id_fk": {
+          "name": "seat_reservation_invitation_id_invitation_id_fk",
+          "tableFrom": "seat_reservation",
+          "columnsFrom": [
+            "invitation_id"
+          ],
+          "tableTo": "invitation",
+          "schemaTo": "agi",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        },
+        "seat_reservation_account_id_account_id_fk": {
+          "name": "seat_reservation_account_id_account_id_fk",
+          "tableFrom": "seat_reservation",
+          "columnsFrom": [
+            "account_id"
+          ],
+          "tableTo": "account",
+          "schemaTo": "agi",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "seat_reservation_invitation_id_unique": {
+          "name": "seat_reservation_invitation_id_unique",
+          "columns": [
+            "invitation_id"
+          ],
+          "nullsNotDistinct": false
+        },
+        "seat_reservation_account_id_unique": {
+          "name": "seat_reservation_account_id_unique",
+          "columns": [
+            "account_id"
+          ],
+          "nullsNotDistinct": false
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "seat_no_range": {
+          "name": "seat_no_range",
+          "value": "\"agi\".\"seat_reservation\".\"seat_no\" between 1 and 3"
+        },
+        "seat_state_refs": {
+          "name": "seat_state_refs",
+          "value": "\n    (\"agi\".\"seat_reservation\".\"state\" = 'available' and \"agi\".\"seat_reservation\".\"invitation_id\" is null and \"agi\".\"seat_reservation\".\"account_id\" is null and \"agi\".\"seat_reservation\".\"expires_at\" is null) or\n    (\"agi\".\"seat_reservation\".\"state\" = 'reserved' and \"agi\".\"seat_reservation\".\"invitation_id\" is not null and \"agi\".\"seat_reservation\".\"account_id\" is null and \"agi\".\"seat_reservation\".\"expires_at\" is not null) or\n    (\"agi\".\"seat_reservation\".\"state\" = 'active' and \"agi\".\"seat_reservation\".\"account_id\" is not null and \"agi\".\"seat_reservation\".\"invitation_id\" is null and \"agi\".\"seat_reservation\".\"expires_at\" is null)"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "agi.session_activity": {
+      "name": "session_activity",
+      "schema": "agi",
+      "columns": {
+        "session_id": {
+          "name": "session_id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "account_id": {
+          "name": "account_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "started_at": {
+          "name": "started_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "last_seen_at": {
+          "name": "last_seen_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "ended_at": {
+          "name": "ended_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "end_reason": {
+          "name": "end_reason",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "session_activity_account_idx": {
+          "name": "session_activity_account_idx",
+          "columns": [
+            {
+              "expression": "account_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "with": {},
+          "method": "btree",
+          "concurrently": false
+        }
+      },
+      "foreignKeys": {
+        "session_activity_account_id_account_id_fk": {
+          "name": "session_activity_account_id_account_id_fk",
+          "tableFrom": "session_activity",
+          "columnsFrom": [
+            "account_id"
+          ],
+          "tableTo": "account",
+          "schemaTo": "agi",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "session_end_consistent": {
+          "name": "session_end_consistent",
+          "value": "(\"agi\".\"session_activity\".\"ended_at\" is null) = (\"agi\".\"session_activity\".\"end_reason\" is null)"
+        },
+        "session_end_reason": {
+          "name": "session_end_reason",
+          "value": "\"agi\".\"session_activity\".\"end_reason\" in ('sign_out', 'idle_timeout', 'absolute_timeout', 'revoked')"
+        }
+      },
+      "isRLSEnabled": false
+    }
+  },
+  "enums": {
+    "agi.account_status": {
+      "name": "account_status",
+      "schema": "agi",
+      "values": [
+        "active",
+        "revoked"
+      ]
+    },
+    "agi.actor_type": {
+      "name": "actor_type",
+      "schema": "agi",
+      "values": [
+        "anonymous",
+        "account",
+        "operator",
+        "system"
+      ]
+    },
+    "agi.audit_outcome": {
+      "name": "audit_outcome",
+      "schema": "agi",
+      "values": [
+        "success",
+        "denied",
+        "failure"
+      ]
+    },
+    "agi.issuer_kind": {
+      "name": "issuer_kind",
+      "schema": "agi",
+      "values": [
+        "operator",
+        "account"
+      ]
+    },
+    "agi.seat_state": {
+      "name": "seat_state",
+      "schema": "agi",
+      "values": [
+        "available",
+        "reserved",
+        "active"
+      ]
+    }
+  },
+  "schemas": {
+    "agi": "agi"
+  },
+  "views": {},
+  "sequences": {},
+  "roles": {},
+  "policies": {},
+  "_meta": {
+    "columns": {},
+    "schemas": {},
+    "tables": {}
+  }
+}

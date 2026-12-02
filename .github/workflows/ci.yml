@@ -1,5 +1,6 @@
-# Continuous integration: verification only. No deployment, no secrets, no
-# paid services. Third-party actions are pinned to full commit SHAs.
+# Continuous integration: verification only. No deployment, no repository secrets, no paid services.
+# Third-party actions are pinned to full commit SHAs. Logs of this PUBLIC repository are readable by any
+# signed-in GitHub user: jobs must never print real data (only synthetic test identities exist here).
 name: CI
 
 on:
@@ -51,8 +52,59 @@ jobs:
       - name: Production build
         run: pnpm build
 
-      - name: Smoke test (production server)
+      - name: Smoke test (production server, fail-closed without configuration)
         run: pnpm smoke
 
       - name: Dependency audit (high and critical)
         run: pnpm audit --audit-level high
+
+  db-integration:
+    # Real PostgreSQL (same major version as Supabase) + mocked authentication provider.
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:17.12
+        env:
+          POSTGRES_PASSWORD: postgres # disposable CI-only container, not a secret
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 20
+    env:
+      TEST_DATABASE_ADMIN_URL: postgresql://postgres:postgres@localhost:5432/postgres
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: PostgreSQL integration tests
+        run: pnpm test:db
+
+  supabase-integration:
+    # Real LOCAL Supabase stack (Auth + PostgreSQL + Mailpit) started inside the runner; no external account.
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Start local Supabase (output suppressed; it prints local development keys)
+        run: pnpm supabase:start > /dev/null
+      - name: Production build (for HTTP end-to-end tests)
+        run: pnpm build
+      - name: Local Supabase integration and HTTP end-to-end tests
+        run: pnpm test:supabase
+      - name: Stop local Supabase
+        if: always()
+        run: pnpm supabase:stop > /dev/null

@@ -37,11 +37,34 @@ pnpm smoke        # needs a prior build; uses port 3100 (override with SMOKE_POR
 pnpm install --frozen-lockfile && pnpm lint && pnpm typecheck && pnpm test && pnpm build && pnpm smoke && pnpm audit --audit-level high
 ```
 
-CI ([.github/workflows/ci.yml](../.github/workflows/ci.yml)) runs it on pushes to `main` and on pull requests once the repository is pushed. It runs with read-only permissions and no secrets, and it never deploys.
+CI ([.github/workflows/ci.yml](../.github/workflows/ci.yml)) runs it on pushes to `main` and on pull requests, plus two integration jobs (real PostgreSQL; real local Supabase). It runs with read-only permissions and no repository secrets, and it never deploys.
+
+## Local authentication stack (AGI-L0-003)
+
+Requires Docker Desktop. Everything is local; no provider account is used.
+
+```sh
+pnpm supabase:start                      # local Supabase: Auth (GoTrue), PostgreSQL 17, Kong, Mailpit
+pnpm exec supabase status                # shows local URLs and LOCAL development keys
+# .env.local: copy .env.example and fill SUPABASE_URL / keys from `supabase status`
+DATABASE_MIGRATION_URL=postgresql://postgres:postgres@127.0.0.1:54322/postgres pnpm db:migrate
+# create a local web login role, e.g. in psql: create role agi_app login password '…'; grant agi_runtime to agi_app;
+pnpm operator invite you@example.test    # prints a one-time /invite#… link (local only)
+pnpm dev                                  # open the link; confirmation emails appear in Mailpit (http://127.0.0.1:54324)
+```
+
+Test categories (reported separately):
+
+| Command | Category | Needs |
+|---|---|---|
+| `pnpm test` | Unit (pure logic) | nothing |
+| `pnpm test:db` | Real PostgreSQL + mocked provider | `TEST_DATABASE_ADMIN_URL` (any PostgreSQL 17 admin connection) |
+| `pnpm test:supabase` | Real local Supabase + real PostgreSQL + HTTP end-to-end | `pnpm supabase:start` and a prior `pnpm build` |
+| `pnpm smoke` | Production server without configuration (fail-closed) | a prior `pnpm build` |
 
 ## Environment variables
 
-Only placeholders belong in [`.env.example`](../.env.example). Real values go in git-ignored `.env.local` (local) or the hosting provider's secret store (later work orders). AGI-L0-001 defines no secrets. Every later integration must add its variable names to `.env.example` with placeholder values.
+Only placeholders belong in [`.env.example`](../.env.example). Real values go in git-ignored `.env.local` (local) or the hosting provider's secret store. Missing or invalid configuration makes every protected route fail closed. Every new integration must add its variable names to `.env.example` with placeholder values.
 
 ## Branches and commits
 

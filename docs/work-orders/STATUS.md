@@ -4,7 +4,7 @@ Source of truth for sequencing: [AGI-21 Master Work Order Register](AGI-21_Maste
 
 | Work order | Title | Status | Evidence / notes |
 |---|---|---|---|
-| AGI-L0-001 | Repository bootstrap and targeted reconciliation | **Accepted (local evidence); remote integration and CI verification in progress** | [Report](../reports/AGI-L0-001.md). Report SHAs were superseded by the founder-approved pre-push identity rewrite (D-16) |
+| AGI-L0-001 | Repository bootstrap and targeted reconciliation | **Accepted and integrated** 2026-12-02 | [Report](../reports/AGI-L0-001.md). `main` = `24ae93b`; CI run [46863974674](https://github.com/NaodSolomon/Adulis-GI/actions/runs/46863974674) passed on Node v26.14.0. Report SHAs superseded by D-16 |
 | AGI-L0-002 | Hosting, database and authentication feasibility | **Authorized** 2026-12-02 | Branch `work/agi-l0-002` |
 | AGI-L0-003 | Authentication and authorization | Planned | Not authorized |
 | AGI-L0-004 | Application shell and design system | Planned | Not authorized |

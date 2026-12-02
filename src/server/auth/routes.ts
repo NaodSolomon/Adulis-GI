@@ -17,6 +17,10 @@ export const ROUTE_INVENTORY: Record<string, RoutePolicy> = {
   "/reset-password": "identity",
   "/dashboard": "founder",
   "/settings/account": "founder",
+  "/opportunities": "founder",
+  "/opportunities/new": "founder",
+  "/opportunities/[cycleId]": "founder",
+  "/opportunities/[cycleId]/edit": "founder",
   "/api/v1/session": "founder",
 };
 

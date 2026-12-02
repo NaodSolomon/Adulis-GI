@@ -1,7 +1,7 @@
 {
-  "generated_at": "2026-12-02T10:50:23.788Z",
+  "generated_at": "2026-12-02T10:53:24.539Z",
   "node": "v22.19.0",
-  "passed": 9,
+  "passed": 10,
   "failed": 0,
   "results": [
     {
@@ -38,40 +38,46 @@
       "id": "P5",
       "name": "Seeded 1,000 masters, 2,000 cycles, 10,000 evidence, 2,000 directory, 3,000 notes, 20,001+ audit rows",
       "pass": true,
-      "detail": "database 29.6 MiB"
+      "detail": "database 29.57 MiB"
     },
     {
       "id": "P6",
       "name": "Warm local list/search p95 under the proposed 2 s target",
       "pass": true,
-      "detail": "list p95 0.74 ms, search p95 0.84 ms (local only)"
+      "detail": "list p95 0.5 ms, search p95 0.62 ms (local only)"
     },
     {
       "id": "P7a",
       "name": "Backup dumps with a read-only role and is encrypted; tampering and wrong key are detected",
       "pass": true,
-      "detail": "2.16 MiB dump in 468 ms"
+      "detail": "2.16 MiB dump in 541 ms"
+    },
+    {
+      "id": "P7c",
+      "name": "age public-key encryption: only the matching private identity decrypts; content hash round-trips",
+      "pass": true,
+      "detail": "2264871 bytes ciphertext"
     },
     {
       "id": "P7b",
       "name": "Decrypted restore into a clean database matches every table (row count + content hash) and keeps grants",
       "pass": true,
-      "detail": "restore 920 ms; mismatched tables: 0"
+      "detail": "restore 835 ms; mismatched tables: 0"
     }
   ],
   "metrics": {
     "server_version": "18.1",
-    "seed_ms": 813,
+    "seed_ms": 887,
     "tables": [
       {
         "table": "evidence",
         "rows": 10000,
-        "bytes": 12328960
+        "bytes": 12312576
       },
       {
         "table": "audit_event",
         "rows": 20001,
-        "bytes": 4194304
+        "bytes": 4177920
       },
       {
         "table": "directory_entity",
@@ -104,24 +110,24 @@
         "bytes": 73728
       }
     ],
-    "database_bytes": 31040015,
-    "database_mib": 29.6,
+    "database_bytes": 31007247,
+    "database_mib": 29.57,
     "list_query": {
-      "p50_ms": 0.52,
-      "p95_ms": 0.74
+      "p50_ms": 0.39,
+      "p95_ms": 0.5
     },
     "search_query": {
-      "p50_ms": 0.61,
-      "p95_ms": 0.84
+      "p50_ms": 0.47,
+      "p95_ms": 0.62
     },
-    "backup_ms": 468,
-    "restore_ms": 920,
+    "backup_ms": 541,
+    "restore_ms": 835,
     "backup_manifest": {
       "format": "pg_dump custom + AES-256-GCM",
-      "plaintext_bytes": 2264628,
-      "ciphertext_bytes": 2264662,
-      "plaintext_sha256": "ebf7d83833507db63ea14e8821390d0914c503c6078833424e5ab33ba598035f",
-      "ciphertext_sha256": "e130a96a0160fff482713b2653c241d82ee548651ce9afe95607ec8037285cb5",
+      "plaintext_bytes": 2264127,
+      "ciphertext_bytes": 2264161,
+      "plaintext_sha256": "6c5dd528728dcf163d5329cedb952be643f93d84c6dca57d0bee7194d436f55c",
+      "ciphertext_sha256": "3d89639012abab3104c3c640dbad0dcc6f5e50f8e8a56d279e58cdd6a6dd3201",
       "server_version": "18.1"
     }
   }

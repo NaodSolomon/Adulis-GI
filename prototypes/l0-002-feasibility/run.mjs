@@ -10,6 +10,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { drizzle } from "drizzle-orm/postgres-js";
 import { migrate } from "drizzle-orm/postgres-js/migrator";
+import * as age from "age-encryption";
 import postgres from "postgres";
 
 const PG_BIN = process.env.PG_BIN;
@@ -227,6 +228,21 @@ try {
   try { decrypt(blob, randomBytes(32)); } catch { wrongKeyDetected = true; }
   record("P7a", "Backup dumps with a read-only role and is encrypted; tampering and wrong key are detected", tamperDetected && wrongKeyDetected,
     `${(plain.length / 1048576).toFixed(2)} MiB dump in ${metrics.backup_ms} ms`);
+
+  // Proposed production design: CI encrypts to an age public key; only the offline founder identity decrypts.
+  const identity = await age.generateIdentity();
+  const encrypter = new age.Encrypter();
+  encrypter.addRecipient(await age.identityToRecipient(identity));
+  const ageBlob = await encrypter.encrypt(plain);
+  const decrypter = new age.Decrypter();
+  decrypter.addIdentity(identity);
+  const ageRoundTrip = Buffer.from(await decrypter.decrypt(ageBlob));
+  const otherDecrypter = new age.Decrypter();
+  otherDecrypter.addIdentity(await age.generateIdentity());
+  let otherIdentityRejected = false;
+  try { await otherDecrypter.decrypt(ageBlob); } catch { otherIdentityRejected = true; }
+  record("P7c", "age public-key encryption: only the matching private identity decrypts; content hash round-trips",
+    sha256(ageRoundTrip) === sha256(plain) && otherIdentityRejected, `${ageBlob.length} bytes ciphertext`);
 
   const r0 = Date.now();
   const restored = decrypt(readFileSync(join(work, "agi_proof.dump.enc")), key);

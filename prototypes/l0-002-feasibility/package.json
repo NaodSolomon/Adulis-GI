@@ -10,6 +10,7 @@
     "prove": "node run.mjs"
   },
   "dependencies": {
+    "age-encryption": "0.3.1",
     "drizzle-kit": "0.31.11",
     "drizzle-orm": "0.45.4",
     "postgres": "4.2.0"

@@ -12,7 +12,8 @@
 | P4 | Invitations store only a SHA-256 token digest, expire after 48 h and redeem exactly once under eight concurrent attempts; expired and unknown tokens are rejected |
 | P5 | Capacity: 1,000 opportunity masters, 2,000 cycles, 10,000 evidence rows, 2,000 directory entities, 3,000 notes, 20,000 audit events |
 | P6 | Warm list and search latency, local only (informational, not a hosted measurement) |
-| P7 | `pg_dump` with a read-only backup role (`pg_read_all_data`), AES-256-GCM encryption, tamper and wrong-key detection, restore into a clean database, per-table row-count and content-hash comparison, grants preserved |
+| P7a–b | `pg_dump` with a read-only backup role (`pg_read_all_data`), AES-256-GCM encryption, tamper and wrong-key detection, restore into a clean database, per-table row-count and content-hash comparison, grants preserved |
+| P7c | Proposed production design: the dump is encrypted to an [age](https://age-encryption.org) **public key** (as CI would), and only the matching offline private identity can decrypt it |
 
 Latest results: [`evidence/proof-results.json`](evidence/proof-results.json).
 

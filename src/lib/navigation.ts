@@ -31,8 +31,8 @@ export const NAVIGATION: NavGroup[] = [
   {
     label: "Market",
     items: [
-      { href: "/investors", label: "Investors", available: false },
-      { href: "/organizations", label: "Organizations", available: false },
+      { href: "/investors", label: "Investors", available: true },
+      { href: "/organizations", label: "Organizations", available: true },
       { href: "/startups", label: "Startups", available: false },
       { href: "/funding-reports", label: "Funding reports", available: false },
     ],

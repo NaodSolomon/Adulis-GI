@@ -36,8 +36,8 @@ test("unimplemented destinations are visibly unavailable and not links", async (
   await page.goto("/dashboard");
   if (!isDesktop(viewport!.width)) await page.getByTestId("open-navigation").click();
   const nav = page.getByRole("navigation", { name: "Workspace" }).filter({ visible: true });
-  await expect(nav.getByRole("link", { name: "Investors" })).toHaveCount(0);
-  await expect(nav.locator('[aria-disabled="true"]', { hasText: "Investors" })).toBeVisible();
+  await expect(nav.getByRole("link", { name: "Startups" })).toHaveCount(0);
+  await expect(nav.locator('[aria-disabled="true"]', { hasText: "Startups" })).toBeVisible();
   await expect(nav.getByRole("link", { name: "Dashboard" })).toHaveAttribute("aria-current", "page");
 });
 

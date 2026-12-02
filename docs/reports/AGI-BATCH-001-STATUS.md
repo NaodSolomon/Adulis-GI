@@ -6,10 +6,10 @@ Updated after every completed work order. Read this first when resuming.
 
 | Field | Value |
 |---|---|
-| Phase | AGI-L1-002 complete; next is AGI-L1-003 |
+| Phase | AGI-L1-003 complete; next is AGI-L1-004 |
 | Consolidated draft PR | #3 (head `batch/agi-batch-001`, do not merge) |
 | Remote `main` | `9bdce7a23fa7c924eaff9426c5fbf1a3f0972565` (AGI-L0-003 merged via PR #2) |
-| Latest verified branch | `work/agi-l1-002` (see the commit map below) |
+| Latest verified branch | `work/agi-l1-003` (see the commit map below) |
 | Local Supabase | Running (db, auth, kong, mailpit); synthetic data only; safe to reset |
 | Tooling | Node 22.19 locally (CI uses Node 26.14.0), pnpm 10.34.9, Docker 29.9.3, Supabase CLI 3.5.0, Playwright 1.65.2 (Chromium + Firefox installed) |
 
@@ -21,8 +21,9 @@ Updated after every completed work order. Read this first when resuming.
 | AGI-L0-004 | `work/agi-l0-004` | `9bdce7a` | `3f693e2` | PASS: unit 71, db 34, supabase 18, smoke 23, e2e 60 | Shell, tokens, nonce CSP, Playwright |
 | AGI-L0-005 | `work/agi-l0-005` | `3f693e2` | `ed96850` (CI 46889696908: all 5 jobs pass) | PASS: unit 71, db 35 (incl. backup drill), supabase 18, smoke 23, e2e 60; audit, Gitleaks, checksums | Medium local finding: Docker ports on 0.0.0.0, Public profile allow rule (synthetic data only) |
 | AGI-L1-001 | `work/agi-l1-001` | `ed96850` | `c1c02a5` | PASS: unit 71, db 50, supabase 18, smoke 23, e2e 60 | Migration 0002 (32 tables), RLS notes, revisions |
-| AGI-L1-002 | `work/agi-l1-002` | `c1c02a5` | see git log | PASS: unit 75, db 63, supabase 18, smoke 23, e2e 67 + 1 fixme | Opportunity library; open Firefox defect DEF-L1-002-01 |
-| AGI-L1-003 … AGI-L1-008 | — | — | — | Not started | |
+| AGI-L1-002 | `work/agi-l1-002` | `c1c02a5` | `6385ed9` (CI all 5 jobs pass) | PASS: unit 75, db 63, supabase 18, smoke 23, e2e 67 + 1 fixme | Opportunity library; open Firefox defect DEF-L1-002-01 |
+| AGI-L1-003 | `work/agi-l1-003` | `6385ed9` | see git log | PASS: unit 83, db 70, supabase 18, smoke 23, e2e 71 + 1 fixme | Investor/organization directories |
+| AGI-L1-004 … AGI-L1-008 | — | — | — | Not started | |
 
 ## How to run all gates (local)
 
@@ -55,8 +56,8 @@ See the [provisioning checklist](../operations/provisioning-checklist.md) (items
 
 ## Remaining authorized orders
 
-AGI-L1-003 to AGI-L1-008.
+AGI-L1-004 to AGI-L1-008.
 
 ## Exact next action
 
-Create `work/agi-l1-003` from `work/agi-l1-002`. Build the investor and organization directories, reusing the `src/server/data/common.ts` patterns (withFounder, zod, optimistic version, archive): list/search/create/edit/archive/restore for investors (type, thesis, preferences, check ranges, contacts, portfolio via transaction_participant, manual relevance assessments via investor_assessment, evidence) and organizations. Inventory routes, enable navigation, add DB and e2e tests.
+Create `work/agi-l1-004` from `work/agi-l1-003`. Build the startup directory (profile, founding info, business model, status incl. failed/inactive/shut-down/acquired, events, accelerator participation via startup_participation, evidence) and funding events: one `funding_transaction` per economic event plus `transaction_participant` investors (never one row per investor); funding reports with period, methodology, publisher, supersession/revisions and **published** statistics only. Reuse `src/server/data/directories.ts` patterns (setRecordArchived and attachEvidence already support startup/report/transaction). Inventory routes, enable navigation, add DB and e2e tests.

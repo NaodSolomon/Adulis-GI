@@ -6,7 +6,8 @@ test("quick capture, detail, edit, benefit and archive/restore work end to end a
   // KNOWN DEFECT (open, see docs/reports/AGI-L1-002.md): the Playwright Firefox build's content process crashes partway
   // through this flow. Direct loads, soft navigation, the full create-form redirect and validation all pass in Firefox;
   // the whole flow passes in Chromium at 1440/768/390 px. Needs manual Firefox verification. Reported as fixme, not passed.
-  test.fixme(browserName === "firefox", "Firefox content-process crash during quick-capture flow (open defect)");
+  // Observed on the Windows workstation only; CI (Linux) runs the flow in Firefox to establish whether it is platform-specific.
+  test.fixme(browserName === "firefox" && process.platform === "win32", "Firefox (Windows) content-process crash during quick-capture flow (open defect)");
   const csp = watchCsp(page);
   const title = `Synthetic E2E Programme ${info.project.name} ${Date.now()}`;
 

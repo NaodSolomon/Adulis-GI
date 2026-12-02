@@ -7,14 +7,15 @@ export function newNonce(): string {
   return btoa(String.fromCharCode(...bytes));
 }
 
-export function buildCsp(nonce: string, opts: { development: boolean; https: boolean }): string {
+/** `connect` lists extra origins the browser may call directly (only the private file storage, for signed uploads). */
+export function buildCsp(nonce: string, opts: { development: boolean; https: boolean; connect?: string[] }): string {
   const directives = [
     "default-src 'self'",
     `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${opts.development ? " 'unsafe-eval'" : ""}`,
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data: blob:",
     "font-src 'self'",
-    `connect-src 'self'${opts.development ? " ws: wss:" : ""}`,
+    `connect-src 'self'${(opts.connect ?? []).map((o) => ` ${o}`).join("")}${opts.development ? " ws: wss:" : ""}`,
     "object-src 'none'",
     "base-uri 'self'",
     "form-action 'self'",

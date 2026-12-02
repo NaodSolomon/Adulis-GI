@@ -7,6 +7,7 @@ import { Notice, StatusBadge } from "@/components/ui/feedback";
 import { Card, DetailList, PageHeader } from "@/components/ui/layout";
 import { label } from "@/lib/labels";
 import { getInvestor } from "@/server/data/directories";
+import { NotesPanel, RevisionHistory } from "@/components/knowledge";
 import { getSql, requireFounderPage } from "@/server/auth/runtime";
 import { removeInvestorDetailAction } from "../../directory-actions";
 import { EvidenceForm, InvestorDetailForm } from "../../directory-forms";
@@ -26,7 +27,7 @@ function Remove({ investorId, detail, fields }: { investorId: string; detail: st
 
 export default async function InvestorPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string | undefined>> }) {
   const { id } = await params;
-  await requireFounderPage("full", `/investors/${id}`);
+  const { accountId } = await requireFounderPage("full", `/investors/${id}`);
   const data = await getInvestor(getSql()!, id);
   if (!data) notFound();
   const flags = await searchParams;
@@ -87,6 +88,8 @@ export default async function InvestorPage({ params, searchParams }: { params: P
           {!archived && <details className="mt-3"><summary className="cursor-pointer text-sm font-medium">Attach a source</summary><div className="mt-3"><EvidenceForm target="investor" targetId={id} returnPath={`/investors/${id}`} /></div></details>}
         </Card>
       </div>
+      <NotesPanel accountId={accountId} target="investor" targetId={id} returnPath={`/investors/${id}`} readOnly={archived} />
+      <RevisionHistory entity="investor" id={id} />
     </>
   );
 }

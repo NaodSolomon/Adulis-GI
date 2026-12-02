@@ -37,7 +37,12 @@ export const ROUTE_INVENTORY: Record<string, RoutePolicy> = {
   "/funding-reports/new": "founder",
   "/funding-reports/[id]": "founder",
   "/funding-reports/[id]/edit": "founder",
+  "/sources": "founder",
+  "/sources/new": "founder",
+  "/sources/[id]": "founder",
+  "/sources/[id]/edit": "founder",
   "/api/v1/session": "founder",
+  "/api/v1/attachments/[id]": "founder",
 };
 
 const PUBLIC = new Set(Object.entries(ROUTE_INVENTORY).filter(([, p]) => p === "public").map(([r]) => r));

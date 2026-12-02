@@ -8,6 +8,7 @@ import { Notice, StatusBadge } from "@/components/ui/feedback";
 import { Card, DetailList, PageHeader } from "@/components/ui/layout";
 import { label } from "@/lib/labels";
 import { getReport } from "@/server/data/market";
+import { NotesPanel, RevisionHistory } from "@/components/knowledge";
 import { getSql, requireFounderPage } from "@/server/auth/runtime";
 import { newReportRevisionAction } from "../../directory-actions";
 import { EvidenceForm, StatisticForm } from "../../directory-forms";
@@ -18,7 +19,7 @@ const period = (start: unknown, end: unknown) => (start || end ? `${isoDate(star
 
 export default async function FundingReportPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string | undefined>> }) {
   const { id } = await params;
-  await requireFounderPage("full", `/funding-reports/${id}`);
+  const { accountId } = await requireFounderPage("full", `/funding-reports/${id}`);
   const data = await getReport(getSql()!, id);
   if (!data) notFound();
   const flags = await searchParams;
@@ -88,6 +89,8 @@ export default async function FundingReportPage({ params, searchParams }: { para
         <EvidenceList evidence={data.evidence} />
         {!archived && <details className="mt-3"><summary className="cursor-pointer text-sm font-medium">Attach a source</summary><div className="mt-3"><EvidenceForm target="report" targetId={id} returnPath={`/funding-reports/${id}`} /></div></details>}
       </Card>
+      <NotesPanel accountId={accountId} target="report" targetId={id} returnPath={`/funding-reports/${id}`} readOnly={archived} />
+      <RevisionHistory entity="funding_report" id={id} />
     </>
   );
 }

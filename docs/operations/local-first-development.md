@@ -36,7 +36,7 @@ Browser ──HTTP──► Next.js 16 (local `next dev` / `next start`)
 - Authentication and authorization (AGI-L0-003): implemented and tested against local Supabase.
 - Application shell and design system (AGI-L0-004).
 - Level 1 schema and manual intelligence features (L1-001…L1-007) on local PostgreSQL, using synthetic data only.
-- File storage code can be written against the local Supabase Storage API later, but **no file storage is implemented in AGI-L0-003**.
+- Private file storage (AGI-L1-005): the local stack now runs Supabase Storage. `pnpm supabase:start` seeds the private `agi-attachments` bucket (`supabase seed buckets`). Real-storage tests are in `tests/integration/supabase/storage.supabase.test.ts`. Only synthetic files may be uploaded.
 
 ## 4. Provider-dependent functionality (needs live verification before any release)
 

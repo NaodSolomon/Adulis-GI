@@ -7,6 +7,7 @@ import { Notice } from "@/components/ui/feedback";
 import { Card, DetailList, PageHeader } from "@/components/ui/layout";
 import { label } from "@/lib/labels";
 import { getOrganization } from "@/server/data/directories";
+import { NotesPanel, RevisionHistory } from "@/components/knowledge";
 import { getSql, requireFounderPage } from "@/server/auth/runtime";
 import { EvidenceForm } from "../../directory-forms";
 
@@ -14,7 +15,7 @@ export const metadata: Metadata = { title: "Organization" };
 
 export default async function OrganizationPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string | undefined>> }) {
   const { id } = await params;
-  await requireFounderPage("full", `/organizations/${id}`);
+  const { accountId } = await requireFounderPage("full", `/organizations/${id}`);
   const data = await getOrganization(getSql()!, id);
   if (!data) notFound();
   const flags = await searchParams;
@@ -51,6 +52,8 @@ export default async function OrganizationPage({ params, searchParams }: { param
           {!archived && <details className="mt-3"><summary className="cursor-pointer text-sm font-medium">Attach a source</summary><div className="mt-3"><EvidenceForm target="organization" targetId={id} returnPath={`/organizations/${id}`} /></div></details>}
         </Card>
       </div>
+      <NotesPanel accountId={accountId} target="organization" targetId={id} returnPath={`/organizations/${id}`} readOnly={archived} />
+      <RevisionHistory entity="organization" id={id} />
     </>
   );
 }

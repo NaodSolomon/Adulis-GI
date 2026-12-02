@@ -12,6 +12,7 @@ import { parseServerConfig, type ServerConfig } from "./config";
 import type { ProviderAdmin, SessionProvider } from "./ports";
 import { denialRedirect, denialStatus, type Requirement } from "./policy";
 import { supabaseProviderAdmin, supabaseSessionProvider } from "./supabase-provider";
+import { supabaseObjectStore, type ObjectStore } from "../storage/object-store";
 
 export const AUTH_COOKIE_OPTIONS = {
   httpOnly: true, // no browser Supabase client exists, so scripts never need the session cookies
@@ -62,6 +63,11 @@ export async function getSessionProvider(): Promise<SessionProvider | null> {
 export function getProviderAdmin(): ProviderAdmin | null {
   const c = getConfig();
   return c ? supabaseProviderAdmin({ url: c.supabaseUrl, secretKey: c.supabaseSecretKey, publishableKey: c.supabasePublishableKey, appOrigin: c.appOrigin }) : null;
+}
+
+export function getObjectStore(): ObjectStore | null {
+  const c = getConfig();
+  return c ? supabaseObjectStore({ url: c.supabaseUrl, secretKey: c.supabaseSecretKey }) : null;
 }
 
 export async function requestMeta(): Promise<{ requestId: string; clientKey: string }> {

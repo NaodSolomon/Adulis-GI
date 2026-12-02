@@ -41,7 +41,7 @@ export function Pagination({ page, total, pageSize, href }: { page: number; tota
   );
 }
 
-export function ArchiveControl({ entity, id, version, archived, noun }: { entity: "organization" | "investor" | "startup" | "report"; id: string; version: number; archived: boolean; noun: string }) {
+export function ArchiveControl({ entity, id, version, archived, noun }: { entity: "organization" | "investor" | "startup" | "report" | "source"; id: string; version: number; archived: boolean; noun: string }) {
   return (
     <ConfirmDialog
       triggerLabel={archived ? "Restore" : "Archive"}
@@ -61,7 +61,7 @@ export function EvidenceList({ evidence }: { evidence: Record<string, unknown>[]
     <ul className="flex flex-col gap-2">
       {evidence.map((e) => (
         <li key={String(e.id)}>
-          <span className="font-medium">{String(e.title)}</span>{" "}
+          {e.source_id ? <Link className="font-medium underline-offset-2 hover:underline" href={`/sources/${String(e.source_id)}`}>{String(e.title)}</Link> : <span className="font-medium">{String(e.title)}</span>}{" "}
           {e.url ? <a className="break-all underline" href={String(e.url)} rel="noopener noreferrer nofollow" target="_blank">{String(e.url)}</a> : <span className="text-fg-muted">(pasted text)</span>}
           {e.excerpt ? <blockquote className="mt-1 border-l-2 border-line pl-2 text-fg-muted">{String(e.excerpt)}</blockquote> : null}
           <span className="ml-1"><StatusBadge tone={toneForStatus[String(e.verification)] ?? "neutral"}>{label(String(e.verification))}</StatusBadge></span>

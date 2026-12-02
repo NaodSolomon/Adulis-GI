@@ -211,7 +211,7 @@ export async function getInvestor(sql: Sql, id: string) {
 }
 
 // ---------------- Shared: archive and evidence ----------------
-const ARCHIVABLE = { organization: "organization", investor: "investor", startup: "startup", report: "funding_report" } as const;
+const ARCHIVABLE = { organization: "organization", investor: "investor", startup: "startup", report: "funding_report", source: "knowledge_source" } as const;
 export type Archivable = keyof typeof ARCHIVABLE;
 
 export async function setRecordArchived(sql: Sql, actor: string, entity: Archivable, input: unknown): Promise<void> {

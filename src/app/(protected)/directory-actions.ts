@@ -34,7 +34,7 @@ function failure(error: unknown, form: FormData): ActionState {
   return { error: "The change could not be saved. Please try again.", values: values(form) };
 }
 
-const BASE = { organization: "/organizations", investor: "/investors", startup: "/startups", report: "/funding-reports" } as const;
+const BASE = { organization: "/organizations", investor: "/investors", startup: "/startups", report: "/funding-reports", source: "/sources" } as const;
 
 export async function saveOrganizationAction(_prev: ActionState, form: FormData): Promise<ActionState> {
   const g = await guard(BASE.organization);
@@ -89,7 +89,7 @@ export async function removeInvestorDetailAction(form: FormData): Promise<void> 
   revalidatePath(`${BASE.investor}/${String(form.get("investorId"))}`);
 }
 
-const ENTITY_KINDS: Archivable[] = ["organization", "investor", "startup", "report"];
+const ENTITY_KINDS: Archivable[] = ["organization", "investor", "startup", "report", "source"];
 
 export async function archiveRecordAction(form: FormData): Promise<void> {
   const entity = String(form.get("entity")) as Archivable;

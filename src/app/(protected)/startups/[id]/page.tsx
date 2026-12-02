@@ -7,6 +7,7 @@ import { Notice, StatusBadge } from "@/components/ui/feedback";
 import { Card, DetailList, PageHeader } from "@/components/ui/layout";
 import { label } from "@/lib/labels";
 import { getStartup, pickers } from "@/server/data/market";
+import { NotesPanel, RevisionHistory } from "@/components/knowledge";
 import { getSql, requireFounderPage } from "@/server/auth/runtime";
 import { removeStartupDetailAction } from "../../directory-actions";
 import { EvidenceForm, StartupDetailForm } from "../../directory-forms";
@@ -28,7 +29,7 @@ const amountText = (amount: unknown, currency: unknown) => (amount === null ? "A
 
 export default async function StartupPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string | undefined>> }) {
   const { id } = await params;
-  await requireFounderPage("full", `/startups/${id}`);
+  const { accountId } = await requireFounderPage("full", `/startups/${id}`);
   const sql = getSql()!;
   const data = await getStartup(sql, id);
   if (!data) notFound();
@@ -122,6 +123,8 @@ export default async function StartupPage({ params, searchParams }: { params: Pr
           {!archived && <details className="mt-3"><summary className="cursor-pointer text-sm font-medium">Attach a source</summary><div className="mt-3"><EvidenceForm target="startup" targetId={id} returnPath={`/startups/${id}`} /></div></details>}
         </Card>
       </div>
+      <NotesPanel accountId={accountId} target="startup" targetId={id} returnPath={`/startups/${id}`} readOnly={archived} />
+      <RevisionHistory entity="startup" id={id} />
     </>
   );
 }

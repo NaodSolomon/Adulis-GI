@@ -33,7 +33,9 @@ export async function proxy(request: NextRequest) {
   const config = parseServerConfig(process.env);
   const https = config.ok && config.config.appOrigin.startsWith("https://");
   const nonce = newNonce();
-  const csp = buildCsp(nonce, { development: process.env.NODE_ENV === "development", https });
+  // Browsers upload files straight to private storage with a one-object signed URL (D-22).
+  const connect = config.ok ? [new URL(config.config.supabaseUrl).origin] : [];
+  const csp = buildCsp(nonce, { development: process.env.NODE_ENV === "development", https, connect });
 
   // Next.js reads the CSP (and its nonce) from the request headers and applies the nonce to its own scripts.
   const requestHeaders = new Headers(request.headers);

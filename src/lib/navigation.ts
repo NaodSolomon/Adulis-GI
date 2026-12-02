@@ -39,7 +39,7 @@ export const NAVIGATION: NavGroup[] = [
   },
   {
     label: "Knowledge",
-    items: [{ href: "/sources", label: "Sources", available: false }],
+    items: [{ href: "/sources", label: "Sources", available: true }],
   },
   {
     label: "Settings",

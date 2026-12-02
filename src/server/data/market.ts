@@ -179,7 +179,7 @@ export async function getStartup(sql: Sql, id: string) {
     // Disclosed standalone amounts only, per currency: cumulative/incremental/target figures are never added up.
     sql`select currency, sum(amount)::text as total, count(*)::int as events from agi.funding_transaction
          where startup_id = ${id} and archived_at is null and amount is not null and amount_basis = 'standalone' and status <> 'cancelled' group by currency order by currency`,
-    sql`select e.id, e.excerpt, e.verification, s.title, s.url from agi.evidence e join agi.knowledge_source s on s.id = e.source_id where e.startup_id = ${id} and e.archived_at is null order by e.created_at`,
+    sql`select e.id, e.excerpt, e.verification, s.id as source_id, s.title, s.url from agi.evidence e join agi.knowledge_source s on s.id = e.source_id where e.startup_id = ${id} and e.archived_at is null order by e.created_at`,
   ]);
   return { startup, events, transactions, participants, participation, totals, evidence };
 }
@@ -302,7 +302,7 @@ export async function getReport(sql: Sql, id: string) {
                      fwd as (select id, supersedes_id, title, report_status, created_at from agi.funding_report where id = ${id}
                                 union select r.id, r.supersedes_id, r.title, r.report_status, r.created_at from agi.funding_report r join fwd f on r.supersedes_id = f.id)
         select * from back union select * from fwd order by created_at`,
-    sql`select e.id, e.excerpt, e.verification, s.title, s.url from agi.evidence e join agi.knowledge_source s on s.id = e.source_id where e.report_id = ${id} and e.archived_at is null order by e.created_at`,
+    sql`select e.id, e.excerpt, e.verification, s.id as source_id, s.title, s.url from agi.evidence e join agi.knowledge_source s on s.id = e.source_id where e.report_id = ${id} and e.archived_at is null order by e.created_at`,
   ]);
   return { report, statistics, editions, evidence };
 }

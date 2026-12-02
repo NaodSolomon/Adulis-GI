@@ -7,6 +7,7 @@ import { Notice, StatusBadge } from "@/components/ui/feedback";
 import { Card, DetailList, PageHeader } from "@/components/ui/layout";
 import { label, toneForStatus } from "@/lib/labels";
 import { getOpportunity } from "@/server/data/opportunities";
+import { NotesPanel, RevisionHistory } from "@/components/knowledge";
 import { getSql, requireFounderPage } from "@/server/auth/runtime";
 import { archiveAction, removeChildAction } from "../actions";
 import { AddCycleForm, ChildForm } from "../forms";
@@ -54,7 +55,7 @@ function RemoveButton({ cycleId, kind, id }: { cycleId: string; kind: string; id
 
 export default async function OpportunityDetailPage({ params, searchParams }: { params: Promise<{ cycleId: string }>; searchParams: Promise<Record<string, string | undefined>> }) {
   const { cycleId } = await params;
-  await requireFounderPage("full", `/opportunities/${cycleId}`);
+  const { accountId } = await requireFounderPage("full", `/opportunities/${cycleId}`);
   const data = await getOpportunity(getSql()!, cycleId);
   if (!data) notFound();
   const flags = await searchParams;
@@ -153,7 +154,7 @@ export default async function OpportunityDetailPage({ params, searchParams }: { 
           {data.evidence.length === 0 ? <p className="text-fg-muted">No sources attached.</p> : (
             <ul className="flex flex-col gap-2">{data.evidence.map((e) => (
               <li key={String(e.id)}>
-                <span className="font-medium">{String(e.title)}</span>{" "}
+                <Link className="font-medium underline-offset-2 hover:underline" href={`/sources/${String(e.source_id)}`}>{String(e.title)}</Link>{" "}
                 {e.url ? <a className="break-all underline" href={String(e.url)} rel="noopener noreferrer nofollow" target="_blank">{String(e.url)}</a> : <span className="text-fg-muted">(pasted text)</span>}
                 {e.excerpt ? <blockquote className="mt-1 border-l-2 border-line pl-2 text-fg-muted">{String(e.excerpt)}</blockquote> : null}
                 <span className="ml-1"><StatusBadge tone={toneForStatus[String(e.verification)] ?? "neutral"}>{label(String(e.verification))}</StatusBadge></span>
@@ -172,6 +173,9 @@ export default async function OpportunityDetailPage({ params, searchParams }: { 
           {!archived && <details className="mt-3"><summary className="cursor-pointer text-sm font-medium">Record a new cycle</summary><div className="mt-3"><AddCycleForm masterId={String(c.master_id)} /></div></details>}
         </Card>
       </div>
+      <NotesPanel accountId={accountId} target="opportunity" targetId={cycleId} returnPath={`/opportunities/${cycleId}`} readOnly={archived} />
+      <RevisionHistory entity="program_cycle" id={cycleId} />
+      <RevisionHistory entity="opportunity_master" id={String(c.master_id)} />
     </>
   );
 }

@@ -10,7 +10,7 @@ export default async function MfaChallengePage({ searchParams }: { searchParams:
   if (!identity.hasVerifiedTotp) redirect(`/mfa/enroll?next=${encodeURIComponent(next)}`);
   return (
     <>
-      <h1 className="text-2xl font-semibold">Two-step verification</h1>
+      <h1 className="text-2xl font-semibold text-fg">Two-step verification</h1>
       <p className="text-sm">Enter the 6-digit code from your authenticator app.</p>
       <MfaChallengeForm next={next} />
     </>

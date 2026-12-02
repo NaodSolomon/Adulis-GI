@@ -10,7 +10,7 @@ export default async function MfaEnrollPage({ searchParams }: { searchParams: Pr
   if (identity.hasVerifiedTotp) redirect(`/mfa/challenge?next=${encodeURIComponent(next)}`);
   return (
     <>
-      <h1 className="text-2xl font-semibold">Set up two-step verification</h1>
+      <h1 className="text-2xl font-semibold text-fg">Set up two-step verification</h1>
       <MfaEnrollFlow next={next} />
     </>
   );

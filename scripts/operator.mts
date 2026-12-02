@@ -3,13 +3,15 @@
 //
 //   pnpm operator invite <email>       issue a single-use 48 h invitation (prints the link once)
 //   pnpm operator revoke <email> [--allow-last-founder]
-//   pnpm operator cleanup              release expired reservations, re-apply provider bans
+//   pnpm operator cleanup              release expired reservations, re-apply provider bans, expire abandoned uploads
 //   pnpm operator status               seat summary (no tokens, no business data)
 //
 // Env: DATABASE_MIGRATION_URL, APP_ORIGIN, and for revoke/cleanup SUPABASE_URL, SUPABASE_SECRET_KEY, SUPABASE_PUBLISHABLE_KEY.
 import postgres from "postgres";
 import { cleanupMembership, createInvitation, MembershipError, revokeAccount } from "../src/server/auth/membership";
 import { supabaseProviderAdmin } from "../src/server/auth/supabase-provider";
+import { expirePendingAttachments } from "../src/server/data/sources";
+import { supabaseObjectStore } from "../src/server/storage/object-store";
 import { normalizeEmail } from "../src/server/auth/tokens";
 
 const [command, arg, flag] = process.argv.slice(2);
@@ -43,7 +45,9 @@ try {
     console.log(`Revoked. Provider ban ${result.providerBanned ? "applied" : "FAILED: run 'pnpm operator cleanup' to retry"}.`);
   } else if (command === "cleanup") {
     const result = await cleanupMembership(sql, admin());
-    console.log(`Cleanup done. Provider bans failed: ${result.bansFailed}.`);
+    // Abandoned uploads (never completed within 2 h): delete partial objects and release reserved quota. No file is read.
+    const expired = await expirePendingAttachments(sql, supabaseObjectStore({ url: process.env.SUPABASE_URL!, secretKey: process.env.SUPABASE_SECRET_KEY! }));
+    console.log(`Cleanup done. Provider bans failed: ${result.bansFailed}. Abandoned uploads expired: ${expired}.`);
   } else if (command === "status") {
     const seats = await sql`select seat_no, state, expires_at from agi.seat_reservation order by seat_no`;
     for (const s of seats) console.log(`seat ${s.seat_no}: ${s.state}${s.expires_at ? ` (reservation expires ${new Date(s.expires_at).toISOString()})` : ""}`);

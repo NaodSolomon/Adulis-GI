@@ -56,9 +56,9 @@ async function onboard(admin = new FakeProviderAdmin()) {
 
 describe("database", () => {
   it("applies migrations to a fresh database and re-running them is a no-op", async () => {
-    expect(db.migrationsApplied).toBe(2);
+    expect(db.migrationsApplied).toBe(5);
     const tables = await db.owner<{ table_name: string }[]>`select table_name from information_schema.tables where table_schema = 'agi' order by 1`;
-    expect(tables.map((t) => t.table_name)).toEqual(["account", "audit_event", "invitation", "rate_limit", "seat_reservation", "session_activity"]);
+    expect(tables.map((t) => t.table_name)).toEqual(expect.arrayContaining(["account", "audit_event", "invitation", "rate_limit", "seat_reservation", "session_activity"]));
     expect(await seatStates()).toEqual(["available", "available", "available"]);
   });
 

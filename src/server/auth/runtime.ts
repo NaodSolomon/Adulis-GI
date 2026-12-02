@@ -12,6 +12,7 @@ import { parseServerConfig, type ServerConfig } from "./config";
 import type { ProviderAdmin, SessionProvider } from "./ports";
 import { denialRedirect, denialStatus, type Requirement } from "./policy";
 import { supabaseProviderAdmin, supabaseSessionProvider } from "./supabase-provider";
+import { supabaseObjectStore, type ObjectStore } from "../storage/object-store";
 
 export const AUTH_COOKIE_OPTIONS = {
   httpOnly: true, // no browser Supabase client exists, so scripts never need the session cookies
@@ -64,6 +65,11 @@ export function getProviderAdmin(): ProviderAdmin | null {
   return c ? supabaseProviderAdmin({ url: c.supabaseUrl, secretKey: c.supabaseSecretKey, publishableKey: c.supabasePublishableKey, appOrigin: c.appOrigin }) : null;
 }
 
+export function getObjectStore(): ObjectStore | null {
+  const c = getConfig();
+  return c ? supabaseObjectStore({ url: c.supabaseUrl, secretKey: c.supabaseSecretKey }) : null;
+}
+
 export async function requestMeta(): Promise<{ requestId: string; clientKey: string }> {
   const h = await headers();
   const header = getConfig()?.trustedClientIpHeader;
@@ -86,7 +92,7 @@ const evaluateCached = cache(async (requirement: Requirement): Promise<AccessCon
 });
 
 /** Page/Server Action guard: returns the founder context or redirects. */
-export async function requireFounderPage(requirement: Requirement = "full", currentPath = "/app") {
+export async function requireFounderPage(requirement: Requirement = "full", currentPath = "/dashboard") {
   const ctx = await evaluateCached(requirement);
   if (ctx.decision.kind !== "allow" || !ctx.identity || !ctx.accountId) {
     redirect(denialRedirect(ctx.decision.kind === "deny" ? ctx.decision.reason : "unauthenticated", currentPath));

@@ -6,7 +6,7 @@ export default async function VerifyEmailPage({ searchParams }: { searchParams: 
   const { sent } = await searchParams;
   return (
     <>
-      <h1 className="text-2xl font-semibold">Confirm your email address</h1>
+      <h1 className="text-2xl font-semibold text-fg">Confirm your email address</h1>
       {sent ? (
         <Notice tone="success">Your account is created. We sent a confirmation link to your email address.</Notice>
       ) : (
@@ -14,7 +14,7 @@ export default async function VerifyEmailPage({ searchParams }: { searchParams: 
       )}
       <p className="text-sm">Didn&apos;t get the email? Check spam, or request another link.</p>
       <ResendVerificationForm />
-      <Link className="text-sm text-teal-700 underline dark:text-teal-400" href="/sign-in">Back to sign in</Link>
+      <Link className="text-sm text-accent underline underline-offset-2" href="/sign-in">Back to sign in</Link>
     </>
   );
 }

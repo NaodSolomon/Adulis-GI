@@ -36,7 +36,7 @@ Browser ──HTTP──► Next.js 16 (local `next dev` / `next start`)
 - Authentication and authorization (AGI-L0-003): implemented and tested against local Supabase.
 - Application shell and design system (AGI-L0-004).
 - Level 1 schema and manual intelligence features (L1-001…L1-007) on local PostgreSQL, using synthetic data only.
-- File storage code can be written against the local Supabase Storage API later, but **no file storage is implemented in AGI-L0-003**.
+- Private file storage (AGI-L1-005): the local stack now runs Supabase Storage. `pnpm supabase:start` seeds the private `agi-attachments` bucket (`supabase seed buckets`). Real-storage tests are in `tests/integration/supabase/storage.supabase.test.ts`. Only synthetic files may be uploaded.
 
 ## 4. Provider-dependent functionality (needs live verification before any release)
 
@@ -56,3 +56,11 @@ Browser ──HTTP──► Next.js 16 (local `next dev` / `next start`)
 - No deployment until AGI-L0-005 (foundation release gate) and founder authorization.
 - A green local test run is not production readiness. The infrastructure remains **documented-only**, not production-verified.
 - Production with missing or invalid configuration fails closed: protected routes return "service unavailable" (smoke-tested).
+
+## 6. Local environment isolation (finding from AGI-L0-005)
+
+- The Supabase CLI publishes the local database (`54322`), API (`54321`) and Mailpit (`54324`) on **all interfaces**. There is no CLI option to bind them to 127.0.0.1.
+- The local database uses well-known development credentials.
+- On this workstation, the Windows network profile was **Public**, and an inbound **allow** rule "Docker Desktop Backend" existed for that profile. Other devices on the same network may therefore be able to reach the local stack.
+- **Policy:** the local stack only ever holds synthetic data.
+- **Founder actions:** restrict that firewall rule, or stop the stack (`pnpm supabase:stop`) on untrusted networks.

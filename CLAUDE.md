@@ -45,6 +45,7 @@ pnpm audit --audit-level high
 pnpm supabase:start   # Docker required; local Supabase Auth + PostgreSQL 17 + Mailpit
 TEST_DATABASE_ADMIN_URL=postgresql://postgres:postgres@127.0.0.1:54322/postgres pnpm test:db   # real PostgreSQL + mocked provider
 pnpm test:supabase    # real local Supabase + real PostgreSQL + HTTP end-to-end (needs a prior build)
+pnpm test:e2e         # Playwright + axe: Chromium 1440/768/390 px and Firefox (needs local Supabase and a prior build)
 ```
 
 - Report test categories separately (unit / real PostgreSQL / mocked provider / real local Supabase / hosted deferred). Never present mocked or local results as hosted verification.

@@ -135,19 +135,23 @@
     // The maximum file size allowed (e.g. "5MB", "500KB").
     "file_size_limit": "50MiB",
 
-    // Uncomment to configure local storage buckets
-    // "buckets": {
-    //   "images": {
-    //     "public": false,
-    //     "file_size_limit": "50MiB",
-    //     "allowed_mime_types": ["image/png", "image/jpeg"],
-    //     "objects_path": "./images"
-    //   }
-    // },
+    // AGI-L1-005 (D-22): one PRIVATE bucket for source attachments. Limits mirror src/server/storage/files.ts;
+    // the server also verifies size, type and content after every upload.
+    "buckets": {
+      "agi-attachments": {
+        "public": false,
+        "file_size_limit": "10MiB",
+        "allowed_mime_types": [
+          "application/pdf", "image/png", "image/jpeg", "image/webp", "text/plain", "text/csv",
+          "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+          "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+        ]
+      }
+    },
 
     // Allow connections via S3 compatible clients
     "s3_protocol": {
-      "enabled": true
+      "enabled": false
     },
 
     // Image transformation API is available to Supabase Pro plan.

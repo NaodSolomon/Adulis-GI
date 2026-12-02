@@ -1,1 +1,97 @@
 @import "tailwindcss";
+
+/* Theme switching uses a class on <html> (set before paint by the nonce'd theme script). */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* Semantic tokens (AGI-14 §3 proposed palette; contrast-checked for WCAG AA text). */
+:root {
+  --canvas: #f5f7fa;
+  --surface: #ffffff;
+  --surface-muted: #eef2f6;
+  --fg: #142238;
+  --fg-muted: #526174;
+  --line: #d8e0e9;
+  --focus: #155eef;
+  --accent: #0f766e;
+  --accent-hover: #115e59;
+  --accent-fg: #ffffff;
+  --accent-soft: #e6f4f2;
+  --danger: #b42318;
+  --danger-soft: #fef3f2;
+  --warning: #93370d;
+  --warning-soft: #fffaeb;
+  --success: #067647;
+  --success-soft: #ecfdf3;
+  --info: #175cd3;
+  --info-soft: #eff8ff;
+  color-scheme: light;
+}
+
+.dark {
+  --canvas: #111827;
+  --surface: #1f2937;
+  --surface-muted: #273244;
+  --fg: #f3f4f6;
+  --fg-muted: #b8c3d4;
+  --line: #39485d;
+  --focus: #8db7ff;
+  --accent: #5eead4;
+  --accent-hover: #99f6e4;
+  --accent-fg: #0b1220;
+  --accent-soft: #123c3a;
+  --danger: #fda29b;
+  --danger-soft: #3d1a17;
+  --warning: #fec84b;
+  --warning-soft: #3a2a0c;
+  --success: #75e0a7;
+  --success-soft: #0f3324;
+  --info: #84caff;
+  --info-soft: #102a4c;
+  color-scheme: dark;
+}
+
+@theme inline {
+  --color-canvas: var(--canvas);
+  --color-surface: var(--surface);
+  --color-surface-muted: var(--surface-muted);
+  --color-fg: var(--fg);
+  --color-fg-muted: var(--fg-muted);
+  --color-line: var(--line);
+  --color-focus: var(--focus);
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-fg: var(--accent-fg);
+  --color-accent-soft: var(--accent-soft);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --color-warning: var(--warning);
+  --color-warning-soft: var(--warning-soft);
+  --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
+  --color-info: var(--info);
+  --color-info-soft: var(--info-soft);
+  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --radius-control: 0.5rem;
+}
+
+@layer base {
+  body {
+    @apply bg-canvas text-fg antialiased;
+  }
+  :focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+  .tabular {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}

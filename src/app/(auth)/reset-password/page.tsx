@@ -6,7 +6,7 @@ export default async function ResetPasswordPage() {
   await requireFounderPage("full", "/reset-password");
   return (
     <>
-      <h1 className="text-2xl font-semibold">Choose a new password</h1>
+      <h1 className="text-2xl font-semibold text-fg">Choose a new password</h1>
       <ResetPasswordForm />
     </>
   );

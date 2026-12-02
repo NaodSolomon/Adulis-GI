@@ -55,7 +55,7 @@ describe("route inventory", () => {
   it("defaults unknown and future paths to founder-only", () => {
     expect(routePolicy("/api/v1/opportunities")).toBe("founder");
     expect(routePolicy("/admin")).toBe("founder");
-    expect(routePolicy("/app/anything")).toBe("founder");
+    expect(routePolicy("/dashboard/anything")).toBe("founder");
     expect(routePolicy("/sign-in/")).toBe("public");
   });
 });

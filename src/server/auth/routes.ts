@@ -3,7 +3,7 @@
 
 export type RoutePolicy = "public" | "identity" | "founder";
 
-/** Every route in src/app, by URL path. */
+/** Every route in src/app, by URL path (dynamic segments in [brackets]). */
 export const ROUTE_INVENTORY: Record<string, RoutePolicy> = {
   "/": "public",
   "/sign-in": "public",
@@ -15,8 +15,40 @@ export const ROUTE_INVENTORY: Record<string, RoutePolicy> = {
   "/mfa/enroll": "identity",
   "/mfa/challenge": "identity",
   "/reset-password": "identity",
-  "/app": "founder",
+  "/dashboard": "founder",
+  "/settings/account": "founder",
+  "/opportunities": "founder",
+  "/opportunities/new": "founder",
+  "/opportunities/[cycleId]": "founder",
+  "/opportunities/[cycleId]/edit": "founder",
+  "/investors": "founder",
+  "/investors/new": "founder",
+  "/investors/[id]": "founder",
+  "/investors/[id]/edit": "founder",
+  "/organizations": "founder",
+  "/organizations/new": "founder",
+  "/organizations/[id]": "founder",
+  "/organizations/[id]/edit": "founder",
+  "/startups": "founder",
+  "/startups/new": "founder",
+  "/startups/[id]": "founder",
+  "/startups/[id]/edit": "founder",
+  "/funding-reports": "founder",
+  "/funding-reports/new": "founder",
+  "/funding-reports/[id]": "founder",
+  "/funding-reports/[id]/edit": "founder",
+  "/sources": "founder",
+  "/sources/new": "founder",
+  "/sources/[id]": "founder",
+  "/sources/[id]/edit": "founder",
+  "/watchlist": "founder",
+  "/search": "founder",
+  "/settings/profile": "founder",
+  "/calendar": "founder",
+  "/applications": "founder",
+  "/applications/[id]": "founder",
   "/api/v1/session": "founder",
+  "/api/v1/attachments/[id]": "founder",
 };
 
 const PUBLIC = new Set(Object.entries(ROUTE_INVENTORY).filter(([, p]) => p === "public").map(([r]) => r));

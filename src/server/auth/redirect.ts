@@ -1,7 +1,14 @@
-const INTERNAL_PREFIXES = ["/app", "/api/v1", "/mfa", "/reset-password"];
+import { ROUTE_INVENTORY } from "./routes";
 
-/** Accepts only same-site absolute paths under known prefixes; everything else falls back. */
-export function safeNextPath(raw: unknown, fallback = "/app"): string {
+export const DEFAULT_AFTER_SIGN_IN = "/dashboard";
+
+// Only known, non-public routes (and their sub-paths) are valid post-sign-in targets.
+const ALLOWED_PREFIXES = Object.entries(ROUTE_INVENTORY)
+  .filter(([, policy]) => policy !== "public")
+  .map(([route]) => route.replace(/\/\[[^/]+\].*$/, "")); // dynamic segments: allow the static prefix
+
+/** Accepts only same-site absolute paths under known protected routes; everything else falls back. */
+export function safeNextPath(raw: unknown, fallback = DEFAULT_AFTER_SIGN_IN): string {
   if (typeof raw !== "string" || raw.length === 0 || raw.length > 512) return fallback;
   if (!raw.startsWith("/") || raw.startsWith("//") || raw.includes("\\")) return fallback;
   // Reject control characters, which some browsers strip before resolving the URL.
@@ -17,6 +24,6 @@ export function safeNextPath(raw: unknown, fallback = "/app"): string {
   }
   if (parsed.origin !== "https://agi.invalid") return fallback;
   const path = parsed.pathname;
-  if (!INTERNAL_PREFIXES.some((p) => path === p || path.startsWith(`${p}/`))) return fallback;
+  if (!ALLOWED_PREFIXES.some((p) => path === p || path.startsWith(`${p}/`))) return fallback;
   return `${path}${parsed.search}`;
 }

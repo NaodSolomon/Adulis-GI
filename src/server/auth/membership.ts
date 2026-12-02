@@ -11,14 +11,15 @@ import { hashToken, newInvitationToken, normalizeEmail, TOKEN_PATTERN } from "./
 export type Issuer = { kind: "operator" } | { kind: "account"; accountId: string };
 
 export const emailSchema = z.email().max(254);
-/** Mirrors the provider password policy so users get a clear message before any provider call. */
+/**
+ * Mirrors the provider password policy so users get a clear message before any provider call.
+ * OWASP ASVS (adopted by AGI-16): at least 12 characters, long passphrases allowed, no composition rules.
+ */
 export const passwordSchema = z
   .string()
   .min(12, "Use at least 12 characters.")
   .max(128, "Use at most 128 characters.")
-  .regex(/[a-z]/, "Include a lowercase letter.")
-  .regex(/[A-Z]/, "Include an uppercase letter.")
-  .regex(/[0-9]/, "Include a digit.");
+  .refine((value) => value.trim().length >= 12, "Use at least 12 characters, not counting surrounding spaces.");
 
 const CLAIM_SECONDS = 300;
 

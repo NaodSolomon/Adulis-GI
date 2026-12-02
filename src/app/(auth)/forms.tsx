@@ -44,7 +44,7 @@ export function ForgotPasswordForm() {
   );
 }
 
-const passwordHint = "At least 12 characters, with uppercase and lowercase letters and a digit.";
+const passwordHint = "At least 12 characters. A long passphrase is a good choice.";
 
 export function ResetPasswordForm() {
   const [state, action] = useActionState(resetPasswordAction, initial);

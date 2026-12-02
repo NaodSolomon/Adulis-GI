@@ -83,11 +83,12 @@ describe("tokens and passwords", () => {
     expect(normalizeEmail("  Founder@Example.INVALID ")).toBe("founder@example.invalid");
   });
 
-  it("mirrors the provider password policy", () => {
+  it("follows the ASVS-aligned policy: minimum 12, maximum 128, no composition rules", () => {
     expect(passwordSchema.safeParse("short1A").success).toBe(false);
-    expect(passwordSchema.safeParse("alllowercase123").success).toBe(false);
-    expect(passwordSchema.safeParse("ALLUPPERCASE123").success).toBe(false);
-    expect(passwordSchema.safeParse("NoDigitsHereAtAll").success).toBe(false);
+    expect(passwordSchema.safeParse("elevenchars").success).toBe(false);
+    expect(passwordSchema.safeParse("    short-pad    ").success).toBe(false); // whitespace padding does not count
+    expect(passwordSchema.safeParse("x".repeat(129)).success).toBe(false);
+    expect(passwordSchema.safeParse("correct horse battery staple").success).toBe(true); // passphrase, no digits/uppercase
     expect(passwordSchema.safeParse("Synthetic-Passw0rd").success).toBe(true);
   });
 });

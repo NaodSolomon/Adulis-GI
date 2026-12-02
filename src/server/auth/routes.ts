@@ -1,0 +1,34 @@
+// Route inventory. Default deny: any path not listed as public or identity requires a full founder session.
+// tests/unit/route-inventory.test.ts fails if an app route exists that is not classified here.
+
+export type RoutePolicy = "public" | "identity" | "founder";
+
+/** Every route in src/app, by URL path. */
+export const ROUTE_INVENTORY: Record<string, RoutePolicy> = {
+  "/": "public",
+  "/sign-in": "public",
+  "/forgot-password": "public",
+  "/invite": "public",
+  "/verify-email": "public",
+  "/access": "public",
+  "/auth/confirm": "public",
+  "/mfa/enroll": "identity",
+  "/mfa/challenge": "identity",
+  "/reset-password": "identity",
+  "/app": "founder",
+  "/api/v1/session": "founder",
+};
+
+const PUBLIC = new Set(Object.entries(ROUTE_INVENTORY).filter(([, p]) => p === "public").map(([r]) => r));
+const IDENTITY = new Set(Object.entries(ROUTE_INVENTORY).filter(([, p]) => p === "identity").map(([r]) => r));
+
+function normalize(path: string): string {
+  return path.length > 1 && path.endsWith("/") ? path.slice(0, -1) : path;
+}
+
+export function routePolicy(path: string): RoutePolicy {
+  const p = normalize(path);
+  if (PUBLIC.has(p)) return "public";
+  if (IDENTITY.has(p)) return "identity";
+  return "founder"; // default deny, including unknown and future routes
+}

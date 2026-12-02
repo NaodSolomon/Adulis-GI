@@ -37,11 +37,17 @@ Run from the repository root using the pinned runtime (`.nvmrc`) and package man
 pnpm install --frozen-lockfile
 pnpm lint
 pnpm typecheck
-pnpm test
+pnpm test             # unit (pure logic)
 pnpm build
-pnpm smoke      # after build; starts the production server and checks it over HTTP
+pnpm smoke            # after build; production server WITHOUT config: checks headers and fail-closed behaviour
 pnpm audit --audit-level high
+# Integration (local-first; see docs/operations/local-first-development.md):
+pnpm supabase:start   # Docker required; local Supabase Auth + PostgreSQL 17 + Mailpit
+TEST_DATABASE_ADMIN_URL=postgresql://postgres:postgres@127.0.0.1:54322/postgres pnpm test:db   # real PostgreSQL + mocked provider
+pnpm test:supabase    # real local Supabase + real PostgreSQL + HTTP end-to-end (needs a prior build)
 ```
+
+- Report test categories separately (unit / real PostgreSQL / mocked provider / real local Supabase / hosted deferred). Never present mocked or local results as hosted verification.
 
 - Every behavior change ships with tests. Every fixed defect gets a regression test.
 - Never weaken an assertion, skip or quarantine a mandatory test, or report an unexecuted check as passed. Record exact commands, exit codes and pass/fail/skip counts.

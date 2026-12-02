@@ -25,8 +25,8 @@ export const NAVIGATION: NavGroup[] = [
     label: "Opportunities",
     items: [
       { href: "/opportunities", label: "Opportunity library", available: true },
-      { href: "/calendar", label: "Calendar", available: false },
-      { href: "/applications", label: "Applications", available: false },
+      { href: "/calendar", label: "Calendar", available: true },
+      { href: "/applications", label: "Applications", available: true },
     ],
   },
   {

@@ -8,7 +8,9 @@ test("dashboard renders inside the shell with no fictional data, accessible in b
   const csp = watchCsp(page);
   await page.goto("/dashboard");
   await expect(page.getByRole("heading", { level: 1, name: "Dashboard" })).toBeVisible();
-  await expect(page.getByText("No intelligence collected yet")).toBeVisible();
+  // Metrics come from stored records (exact values are checked against the database in dashboard.db.test.ts).
+  await expect(page.getByText("Counts are calculated from the records stored in AGI right now. Nothing is estimated.")).toBeVisible();
+  await expect(page.getByRole("region", { name: "Opportunity metrics" })).toBeVisible();
   await expectNoAxeViolations(page, "dashboard (light)");
   await setTheme(page, "dark");
   await expectNoAxeViolations(page, "dashboard (dark)");
@@ -32,12 +34,16 @@ test("account page is accessible and its confirmation dialog can be cancelled wi
   await expect(page).toHaveURL(/\/settings\/account$/);
 });
 
-test("unimplemented destinations are visibly unavailable and not links", async ({ page, viewport }) => {
+// Since AGI-L1-007 every Level 1 destination exists, so no item is shown as unavailable: each one must be a real link.
+// (The unavailable state stays in the sidebar for future items; calendar-applications.test.ts keeps the flags honest.)
+test("every workspace destination is a working link", async ({ page, viewport }) => {
   await page.goto("/dashboard");
   if (!isDesktop(viewport!.width)) await page.getByTestId("open-navigation").click();
   const nav = page.getByRole("navigation", { name: "Workspace" }).filter({ visible: true });
-  await expect(nav.getByRole("link", { name: "Calendar" })).toHaveCount(0);
-  await expect(nav.locator('[aria-disabled="true"]', { hasText: "Calendar" })).toBeVisible();
+  await expect(nav.locator('[aria-disabled="true"]')).toHaveCount(0);
+  for (const name of ["Calendar", "Applications", "Watchlist", "Search", "Sources", "Company profile"]) {
+    await expect(nav.getByRole("link", { name, exact: true })).toBeVisible();
+  }
   await expect(nav.getByRole("link", { name: "Dashboard" })).toHaveAttribute("aria-current", "page");
 });
 

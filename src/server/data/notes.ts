@@ -12,6 +12,7 @@ export const NOTE_TARGETS = {
   startup: "startup_id",
   report: "report_id",
   source: "source_id",
+  application: "application_id",
 } as const;
 export type NoteTarget = keyof typeof NOTE_TARGETS;
 export const isNoteTarget = (t: string): t is NoteTarget => Object.hasOwn(NOTE_TARGETS, t);

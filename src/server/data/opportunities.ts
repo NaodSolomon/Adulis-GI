@@ -327,7 +327,8 @@ const nullable = <T extends z.ZodType>(schema: T) => z.preprocess((v) => (v === 
 
 /** Stages a programme can target. "unknown" and "not_applicable" are not targets, so they aren't filterable. */
 export const STAGE_TARGETS = ["idea", "pre_seed", "seed", "series_a", "series_b", "series_c_plus", "growth"] as const;
-export const APPLICATION_STATUSES = ["shortlisted", "preparing", "ready", "submitted", "interview", "accepted", "rejected", "withdrawn", "declined"] as const;
+export { APPLICATION_STATUSES } from "@/lib/application-rules";
+import { APPLICATION_STATUSES } from "@/lib/application-rules";
 export const EQUITY_FILTERS = ["takes_equity", "no_equity", "unknown"] as const;
 export const DEADLINE_FILTERS = ["7", "30", "90", "none"] as const;
 
@@ -376,8 +377,9 @@ export interface OpportunityRow {
 export const PAGE_SIZE = 25;
 
 // A deadline counts as dated only when the day is known (exact or date precision); month/year-only deadlines never
-// match a "within N days" window.
-const DEADLINE_DAY = "coalesce(e.event_date, (e.starts_at at time zone 'UTC')::date)";
+// match a "within N days" window. Exact instants and "today" use the Addis Ababa civil date (CAL-02).
+const DEADLINE_DAY = "coalesce(e.event_date, (e.starts_at at time zone 'Africa/Addis_Ababa')::date)";
+const TODAY = "(now() at time zone 'Africa/Addis_Ababa')::date";
 
 /**
  * Filtered, paginated opportunity cycles. The count uses the same WHERE clause as the rows. With an actor, the query
@@ -389,19 +391,20 @@ export async function listOpportunities(sql: Sql, input: unknown, actor?: string
   const pattern = `%${f.q.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
   const run = async (q: Tx | Sql) => {
     const day = q.unsafe(DEADLINE_DAY);
+    const today = q.unsafe(TODAY);
     const takesEquity = q`exists (select 1 from agi.financial_term t where t.cycle_id = c.id
         and (t.mechanism in ('equity', 'safe', 'convertible_note') or coalesce(t.equity_max_pct, t.equity_min_pct, 0) > 0))`;
     const noEquity = q`(exists (select 1 from agi.financial_term t where t.cycle_id = c.id and t.mechanism in ('none', 'grant'))
         and not exists (select 1 from agi.financial_term t where t.cycle_id = c.id
           and (t.mechanism in ('equity', 'safe', 'convertible_note') or coalesce(t.equity_max_pct, t.equity_min_pct, 0) > 0)))`;
-    const upcoming = q`exists (select 1 from agi.calendar_event e where e.cycle_id = c.id and e.kind = 'deadline' and e.archived_at is null and ${day} >= current_date)`;
+    const upcoming = q`exists (select 1 from agi.calendar_event e where e.cycle_id = c.id and e.kind = 'deadline' and e.archived_at is null and ${day} >= ${today})`;
     return q<(OpportunityRow & { total: number })[]>`
       select c.id as cycle_id, m.name as master_name, c.cycle_label, o.name as organizer, c.status, c.verification, c.priority, c.eligibility,
              c.attendance, c.needs_research, (c.archived_at is not null) as archived,
              ${actor ? q`exists (select 1 from agi.watchlist_entry w where w.cycle_id = c.id)` : q`false`} as watched,
              coalesce((select array_agg(cc.category_code order by cc.is_primary desc, cc.category_code) from agi.cycle_category cc where cc.cycle_id = c.id), '{}') as categories,
              (select min(${day})::text from agi.calendar_event e
-               where e.cycle_id = c.id and e.kind = 'deadline' and e.archived_at is null and ${day} >= current_date) as next_deadline,
+               where e.cycle_id = c.id and e.kind = 'deadline' and e.archived_at is null and ${day} >= ${today}) as next_deadline,
              count(*) over ()::int as total
         from agi.program_cycle c
         join agi.opportunity_master m on m.id = c.master_id
@@ -419,7 +422,7 @@ export async function listOpportunities(sql: Sql, input: unknown, actor?: string
               and not exists (select 1 from agi.financial_term t where t.cycle_id = c.id and coalesce(t.equity_max_pct, t.equity_min_pct, 101) > ${f.maxEquity})))` : q``}
          ${f.deadline === "none" ? q`and not ${upcoming}`
            : f.deadline ? q`and exists (select 1 from agi.calendar_event e where e.cycle_id = c.id and e.kind = 'deadline' and e.archived_at is null
-                and ${day} between current_date and current_date + ${Number(f.deadline)}::int)` : q``}
+                and ${day} between ${today} and ${today} + ${Number(f.deadline)}::int)` : q``}
          ${f.eligibility ? q`and c.eligibility = ${f.eligibility}::agi.eligibility_state` : q``}
          ${f.verification ? q`and c.verification = ${f.verification}::agi.verification_state` : q``}
          ${f.priority ? q`and c.priority = ${f.priority}::agi.priority` : q``}

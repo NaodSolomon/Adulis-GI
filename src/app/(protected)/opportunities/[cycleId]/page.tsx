@@ -8,6 +8,8 @@ import { Card, DetailList, PageHeader } from "@/components/ui/layout";
 import { label, toneForStatus } from "@/lib/labels";
 import { getOpportunity, isWatched } from "@/server/data/opportunities";
 import { NotesPanel, RevisionHistory } from "@/components/knowledge";
+import { activeFounders, applicationForCycle } from "@/server/data/applications";
+import { StartApplicationForm } from "../../applications/forms";
 import { getSql, requireFounderPage } from "@/server/auth/runtime";
 import { archiveAction, removeChildAction, setWatchedAction } from "../actions";
 import { AddCycleForm, AssessmentForm, ChildForm } from "../forms";
@@ -58,7 +60,7 @@ export default async function OpportunityDetailPage({ params, searchParams }: { 
   const { accountId } = await requireFounderPage("full", `/opportunities/${cycleId}`);
   const data = await getOpportunity(getSql()!, cycleId);
   if (!data) notFound();
-  const watched = await isWatched(getSql()!, accountId, cycleId);
+  const [watched, application, founders] = await Promise.all([isWatched(getSql()!, accountId, cycleId), applicationForCycle(getSql()!, cycleId), activeFounders(getSql()!)]);
   const flags = await searchParams;
   const c = data.cycle;
   const archived = c.archived_at !== null;
@@ -102,6 +104,16 @@ export default async function OpportunityDetailPage({ params, searchParams }: { 
         {c.needs_research && <StatusBadge tone="warning">Needs research</StatusBadge>}
       </div>
 
+      <Card title="Application">
+        {application ? (
+          <p className="text-sm">Tracked as <span className="font-medium">{label(application.status)}</span>. <Link className="underline" href={`/applications/${application.id}`}>Open the application</Link></p>
+        ) : archived ? <p className="text-sm text-fg-muted">Restore this opportunity to track an application.</p> : (
+          <>
+            <p className="text-sm text-fg-muted">Not tracked. Tracking starts as shortlisted; nothing counts as submitted until you record a submission.</p>
+            <details><summary className="cursor-pointer text-sm font-medium">Track an application</summary><div className="mt-3"><StartApplicationForm cycleId={cycleId} founders={founders} /></div></details>
+          </>
+        )}
+      </Card>
       <Card title="Assessment">
         <p className="text-sm">Targets: {(c.eligible_stages as string[]).length ? (c.eligible_stages as string[]).map((x) => label(x)).join(", ") : <span className="text-fg-muted">stages not stated</span>}</p>
         {!archived && <details><summary className="cursor-pointer text-sm font-medium">Update assessment</summary><div className="mt-3"><AssessmentForm cycle={{ id: cycleId, version: Number(c.version), priority: c.priority, eligibility: c.eligibility, verification: c.verification, needs_research: Boolean(c.needs_research), eligible_stages: c.eligible_stages as string[] }} /></div></details>}

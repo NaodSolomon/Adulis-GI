@@ -44,6 +44,9 @@ export const ROUTE_INVENTORY: Record<string, RoutePolicy> = {
   "/watchlist": "founder",
   "/search": "founder",
   "/settings/profile": "founder",
+  "/calendar": "founder",
+  "/applications": "founder",
+  "/applications/[id]": "founder",
   "/api/v1/session": "founder",
   "/api/v1/attachments/[id]": "founder",
 };

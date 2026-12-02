@@ -3,7 +3,7 @@
 import type { Sql } from "postgres";
 
 export const HISTORY_ENTITIES = [
-  "organization", "opportunity_master", "program_cycle", "investor", "startup", "funding_transaction", "funding_report", "knowledge_source",
+  "organization", "opportunity_master", "program_cycle", "investor", "startup", "funding_transaction", "funding_report", "knowledge_source", "application",
 ] as const;
 export type HistoryEntity = (typeof HISTORY_ENTITIES)[number];
 

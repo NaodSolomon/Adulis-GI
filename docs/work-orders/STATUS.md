@@ -4,8 +4,8 @@ Source of truth for sequencing: [AGI-21 Master Work Order Register](AGI-21_Maste
 
 | Work order | Title | Status | Evidence / notes |
 |---|---|---|---|
-| AGI-L0-001 | Repository bootstrap and targeted reconciliation | **Verified locally; awaiting founder review** | [Report](../reports/AGI-L0-001.md). No push: repository is public. Node 26 and CI not yet executed |
-| AGI-L0-002 | Hosting, database and authentication feasibility | Planned | Not authorized |
+| AGI-L0-001 | Repository bootstrap and targeted reconciliation | **Accepted (local evidence); remote integration and CI verification in progress** | [Report](../reports/AGI-L0-001.md). Report SHAs were superseded by the founder-approved pre-push identity rewrite (D-16) |
+| AGI-L0-002 | Hosting, database and authentication feasibility | **Authorized** 2026-12-02 | Branch `work/agi-l0-002` |
 | AGI-L0-003 | Authentication and authorization | Planned | Not authorized |
 | AGI-L0-004 | Application shell and design system | Planned | Not authorized |
 | AGI-L0-005 | Foundation release gate | Planned | Not authorized |
@@ -48,10 +48,8 @@ Source of truth for sequencing: [AGI-21 Master Work Order Register](AGI-21_Maste
 | AGI-L6-004 | Interactive Telegram extension (optional) | Planned | Not authorized |
 | AGI-L6-005 | Autonomous release gate | Planned | Not authorized |
 
-## Open founder actions blocking progress
+## Founder decisions recorded 2026-12-02
 
-1. Make `NaodSolomon/Adulis-GI` **private**; the agent re-verifies before any upload.
-2. Separately authorize the **first push** of the local `main` history.
-3. Review the [AGI-L0-001 report](../reports/AGI-L0-001.md) and the proposed [decisions D-01–D-12](../decisions/decision-log.md). Accept or reject AGI-L0-001.
-4. Formally approve AGI-21 (currently labeled "Version 2.0 candidate").
-5. Authorize AGI-L0-002, if accepted.
+- Repository stays **public** (D-13). AGI-21 approved (D-14). D-01–D-12 approved (D-01 conditional on Node 26 runtime verification; D-03 provisional). Authentication defaults approved (D-15). Noreply commit identity (D-16).
+- AGI-L0-001 accepted for its local implementation, subject to remote integration and successful CI.
+- AGI-L0-002 authorized on branch `work/agi-l0-002`. No merge into `main` without separate authorization.

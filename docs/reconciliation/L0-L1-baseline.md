@@ -1,6 +1,6 @@
 # Level 0–1 implementation baseline (AGI-L0-001)
 
-Status: **proposed, for founder review.** 2 December 2026. Prepared under AGI-L0-001.
+Status: prepared under AGI-L0-001 (2 December 2026). Founder decisions of 2 December 2026 are recorded in §9. Remaining items stay proposed.
 
 This is a targeted overlay for Levels 0 and 1 only. It doesn't repeat the Phase 0 cross-document audit ([audit.md](audit.md), [conflicts.md](conflicts.md)) and it doesn't change any original document. Where it cites a conflict ID (C01–C30) or schema delta (S01–S34), see the Phase 0 package.
 
@@ -15,7 +15,7 @@ This is a targeted overlay for Levels 0 and 1 only. It doesn't repeat the Phase 
 
 Archival and not authorized: [Codex-phase-0.md](../work-orders/Codex-phase-0.md), [WO-00B.md](../work-orders/WO-00B.md), [Phase0-README.md](../archive/Phase0-README.md). Content from WO-00B is reused only where AGI-L0-002 adopts it.
 
-> AGI-21 labels itself "Version 2.0 candidate". The founder's AGI-L0-001 instruction treats it as the sequencing authority. **Founder action:** record formal approval of AGI-21 in the decision log.
+> AGI-21 labels itself "Version 2.0 candidate". **The founder approved it as the authoritative sequencing document on 2 December 2026 (D-14).**
 
 ## 2. Level 0 — Secure foundation (mandatory before any real data)
 
@@ -90,3 +90,14 @@ Web runtime (Node, not edge-only), PostgreSQL, managed auth **with working email
 ## 8. Database scope statement
 
 AGI-L0-001 creates **no database, schema, migration or business table.** The S01–S34 delta ledger is still a candidate. Before each migration-bearing order (L0-003, L1-001…L1-007), the founder approves only the subset that order needs. The full future schema isn't migrated ahead of need.
+
+## 9. Founder decisions of 2 December 2026
+
+| Item | Decision | Effect |
+|---|---|---|
+| K01 | AGI-21 approved (D-14) | Resolved |
+| K02, K03, K11 | D-05, D-06, D-01 approved (D-01 conditional on Node 26 verification) | Resolved |
+| K09 | Authentication defaults approved (D-15): 48-hour single-use invitations, 30-minute idle timeout, 12-hour maximum session, TOTP MFA mandatory before Level 1 launch | Resolved. Provider fit assessed in AGI-L0-002 |
+| K10 | Repository stays public (D-13). First push authorized. Later orders integrate via work-order branch, PR and passing CI | Resolved |
+| K06 | Founder asked AGI-L0-002 to design a lightweight backup-only scheduler for Level 1 (not the general job queue) | Addressed in AGI-L0-002 |
+| K05, K07 | Unchanged | Still open |

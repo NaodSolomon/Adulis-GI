@@ -1,11 +1,13 @@
 # CLAUDE.md: persistent instructions for Adulis Growth Intelligence (AGI)
 
-AGI is a private, English-language funding intelligence platform for the three founders of Adulis Social Commerce. All founders have equal permissions. It's independent of the Adulis commerce codebase. Treat everything in this repository as confidential.
+AGI is a private, English-language funding intelligence platform for the three founders of Adulis Social Commerce. All founders have equal permissions. It's independent of the Adulis commerce codebase.
+
+**Repository visibility (founder decision D-13, 2 December 2026):** this GitHub repository is deliberately **public**, including the AGI-01–20 specifications. This supersedes the "private before upload" rule in AGI-21 and the notice in `README-FIRST.md`. Everything else stays private: the deployed website (invitation-only), production databases, object storage, founder accounts, credentials, API keys, application documents, real business records and backups. **Nothing private may ever be committed, logged in CI, or uploaded as a CI artifact.** Don't change repository visibility.
 
 ## 1. Authority and precedence
 
 1. Explicit founder decisions, plus the **security, privacy, authorization and data-integrity** requirements (AGI-16). Never weaken these to ship faster.
-2. [AGI-21 Master Work Order Register](docs/work-orders/AGI-21_Master_Work_Order_Register.md): sequencing authority (launch-first).
+2. [AGI-21 Master Work Order Register](docs/work-orders/AGI-21_Master_Work_Order_Register.md): sequencing authority (launch-first). Founder-approved 2 December 2026 (D-14).
 3. The individual work order you were authorized to execute (`docs/work-orders/orders/`).
 4. Approved ADRs ([register](docs/decisions/ADR-register.md), [engineering log](docs/decisions/decision-log.md)). "Proposed" isn't "approved".
 5. The candidate reconciliation addendum ([baseline](docs/reconciliation/baseline.md), [Level 0–1 overlay](docs/reconciliation/L0-L1-baseline.md)).
@@ -22,8 +24,9 @@ Level 0 = secure foundation. Level 1 = Release 1.0, a manual intelligence librar
 - Execute **only** the work order the founder explicitly authorized. Check [STATUS.md](docs/work-orders/STATUS.md).
 - **No automatic progression.** When an order is complete, stop and report. Don't begin the next order.
 - Inspect `git status`, HEAD, remotes and repository visibility before changing anything. Preserve existing work. No destructive Git operations (reset, force push, history rewrite, deleting others' work).
-- Work on a branch `work/<work-order-id-lowercase>` from verified HEAD. The only exception was the unborn-repository bootstrap in AGI-L0-001.
-- **No push, PR, merge or deployment without explicit founder authorization for that action.** The remote was PUBLIC at AGI-L0-001. Never upload code or docs until the founder has made it private **and** you have re-verified it (`gh repo view --json visibility`).
+- Work on a branch `work/<work-order-id-lowercase>` from verified HEAD. The only exception was the unborn-repository bootstrap in AGI-L0-001. Integrate into `main` only through a pull request with passing CI, after founder authorization.
+- **No push, PR, merge or deployment without explicit founder authorization for that action.** Never force-push or rewrite published history.
+- **Before every push** (the repository is public): clean working tree, run `gitleaks git --log-opts="--all" --redact` over the history being pushed, and check for credentials, private business data, unnecessary machine-specific paths and personal contact details. Commits use the GitHub noreply identity (`169039492+NaodSolomon@users.noreply.github.com`), never a personal email address.
 - Ambiguity about eligibility, money, access, retention, privacy, spending or destructive schema changes: stop that part and raise it. Continue safe, independent work.
 
 ## 4. Testing requirements (mandatory)

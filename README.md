@@ -1,6 +1,6 @@
 # Adulis Growth Intelligence (AGI)
 
-Private funding intelligence platform for the founders of Adulis Social Commerce. **Confidential: internal use only.**
+Private funding intelligence platform for the founders of Adulis Social Commerce. The source code and specifications are public by founder decision (D-13). The deployed application, its data, accounts, credentials and backups are private and invitation-only.
 
 > **Status: Level 0 foundation build (work order AGI-L0-001).** No authentication, database, storage or business features exist yet. **This build is not ready to receive real confidential business data.** It hasn't been deployed anywhere.
 

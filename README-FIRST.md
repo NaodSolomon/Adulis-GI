@@ -1,0 +1,1 @@
+Private repository only. This archive includes internal specifications. Extract locally only after review; never publish to a public repository. Read docs/work-orders/AGI-21_Master_Work_Order_Register.md, then execute only AGI-L0-001 using its prompt. Old Phase 0 orders are archival, not authorized.

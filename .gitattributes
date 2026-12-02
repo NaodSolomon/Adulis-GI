@@ -1,0 +1,8 @@
+# Store and check out text as LF on every platform so the SHA-256 manifest of
+# docs/specifications stays valid regardless of a machine's core.autocrlf.
+* text=auto eol=lf
+*.png binary
+*.ico binary
+
+# Supplied with CRLF line endings and a UTF-8 BOM; store its exact bytes.
+docs/traceability.csv -text

@@ -10,9 +10,9 @@ Source of truth for sequencing: [AGI-21 Master Work Order Register](AGI-21_Maste
 | AGI-L0-004 | Application shell and design system | **Local: implemented and verified; unmerged (AGI-BATCH-001)** | [Report](../reports/AGI-L0-004.md). Branch `work/agi-l0-004` |
 | AGI-L0-005 | Foundation release gate | **Local gate: PASS** (1 medium local-environment finding). **Hosted gate: not run** | [Report](../reports/AGI-L0-005.md). Branch `work/agi-l0-005` |
 | AGI-L1-001 | Core intelligence schema | **Local: implemented and verified; unmerged (AGI-BATCH-001)** | [Report](../reports/AGI-L1-001.md). Migration `0002` |
-| AGI-L1-002 | Opportunity library and quick capture | **Local: implemented and verified; unmerged.** Open: Firefox automation crash (DEF-L1-002-01) | [Report](../reports/AGI-L1-002.md) |
+| AGI-L1-002 | Opportunity library and quick capture | **Local: implemented and verified; unmerged.** DEF-L1-002-01 root-caused in AGI-L1-004 (axe + Firefox; test reloads after scan) | [Report](../reports/AGI-L1-002.md) |
 | AGI-L1-003 | Investor and organization directories | **Local: implemented and verified; unmerged** | [Report](../reports/AGI-L1-003.md) |
-| AGI-L1-004 | Startup and funding report directories | Authorized (AGI-BATCH-001), not started | |
+| AGI-L1-004 | Startup and funding report directories | **Local: implemented and verified; unmerged** | [Report](../reports/AGI-L1-004.md) |
 | AGI-L1-005 | Source management and historical records | Authorized (AGI-BATCH-001), not started | |
 | AGI-L1-006 | Search, filters, watchlist and manual assessment | Authorized (AGI-BATCH-001), not started | |
 | AGI-L1-007 | Calendar, basic applications and dashboard | Authorized (AGI-BATCH-001), not started | |

@@ -9,6 +9,7 @@ import {
   addInvestorDetail, attachEvidence, createInvestor, createOrganization, removeInvestorDetail, setRecordArchived, updateInvestor,
   updateOrganization, type Archivable, type EvidenceTarget,
 } from "@/server/data/directories";
+import { addStartupDetail, addStatistic, newReportRevision, removeStartupDetail, saveReport, saveStartup } from "@/server/data/market";
 import { getSql, isSameOrigin, requireFounderPage } from "@/server/auth/runtime";
 
 const values = (form: FormData) => {
@@ -120,4 +121,84 @@ export async function attachEvidenceAction(_prev: ActionState, form: FormData): 
   }
   revalidatePath(String(form.get("returnPath") ?? "/dashboard").replace(/[^A-Za-z0-9/_-]/g, ""));
   return { ok: "Source attached." };
+}
+
+export async function saveStartupAction(_prev: ActionState, form: FormData): Promise<ActionState> {
+  const g = await guard(BASE.startup);
+  if ("fail" in g) return g.fail;
+  let id: string;
+  try {
+    ({ id } = await saveStartup(g.sql, g.accountId, values(form)));
+  } catch (e) {
+    return failure(e, form);
+  }
+  revalidatePath(BASE.startup);
+  redirect(`${BASE.startup}/${id}?saved=1`);
+}
+
+const STARTUP_DETAILS = ["event", "participation", "transaction", "participant"] as const;
+
+export async function addStartupDetailAction(_prev: ActionState, form: FormData): Promise<ActionState> {
+  const g = await guard(BASE.startup);
+  if ("fail" in g) return g.fail;
+  const kind = String(form.get("detail")) as (typeof STARTUP_DETAILS)[number];
+  if (!STARTUP_DETAILS.includes(kind)) return { error: "Unknown detail type." };
+  const input: Record<string, unknown> = values(form);
+  if (kind === "event") input.kind = input.eventKind;
+  try {
+    await addStartupDetail(g.sql, g.accountId, kind, input);
+  } catch (e) {
+    return failure(e, form);
+  }
+  revalidatePath(`${BASE.startup}/${String(form.get("startupId"))}`);
+  return { ok: "Added." };
+}
+
+export async function removeStartupDetailAction(form: FormData): Promise<void> {
+  const g = await guard(BASE.startup);
+  if ("fail" in g) throw new Error(g.fail.error);
+  const kind = String(form.get("detail"));
+  if (kind !== "event" && kind !== "participation" && kind !== "participant") throw new Error("Unknown detail type.");
+  await removeStartupDetail(g.sql, g.accountId, kind, values(form));
+  revalidatePath(`${BASE.startup}/${String(form.get("startupId"))}`);
+}
+
+export async function saveReportAction(_prev: ActionState, form: FormData): Promise<ActionState> {
+  const g = await guard(BASE.report);
+  if ("fail" in g) return g.fail;
+  let id: string;
+  try {
+    ({ id } = await saveReport(g.sql, g.accountId, values(form)));
+  } catch (e) {
+    return failure(e, form);
+  }
+  revalidatePath(BASE.report);
+  redirect(`${BASE.report}/${id}?saved=1`);
+}
+
+export async function newReportRevisionAction(form: FormData): Promise<void> {
+  const g = await guard(BASE.report);
+  if ("fail" in g) throw new Error(g.fail.error);
+  const old = String(form.get("id") ?? "");
+  let id: string;
+  try {
+    ({ id } = await newReportRevision(g.sql, g.accountId, values(form)));
+  } catch (e) {
+    if (!(e instanceof ValidationError)) throw e;
+    redirect(`${BASE.report}/${old}?conflict=1`);
+  }
+  revalidatePath(BASE.report);
+  redirect(`${BASE.report}/${id}/edit`);
+}
+
+export async function addStatisticAction(_prev: ActionState, form: FormData): Promise<ActionState> {
+  const g = await guard(BASE.report);
+  if ("fail" in g) return g.fail;
+  try {
+    await addStatistic(g.sql, g.accountId, values(form));
+  } catch (e) {
+    return failure(e, form);
+  }
+  revalidatePath(`${BASE.report}/${String(form.get("reportId"))}`);
+  return { ok: "Statistic added." };
 }

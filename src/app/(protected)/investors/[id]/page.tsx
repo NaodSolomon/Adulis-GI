@@ -19,7 +19,7 @@ function Remove({ investorId, detail, fields }: { investorId: string; detail: st
       <input type="hidden" name="investorId" value={investorId} />
       <input type="hidden" name="detail" value={detail} />
       {Object.entries(fields).map(([k, v]) => <input key={k} type="hidden" name={k} value={v} />)}
-      <button type="submit" className="text-xs text-danger underline underline-offset-2">Remove</button>
+      <button type="submit" className="inline-flex min-h-6 min-w-6 items-center px-1 text-xs text-danger underline underline-offset-2">Remove</button>
     </form>
   );
 }

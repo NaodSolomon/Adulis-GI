@@ -2,12 +2,7 @@
 import { expect, test } from "@playwright/test";
 import { expectNoAxeViolations, expectNoHorizontalOverflow, watchCsp } from "./helpers";
 
-test("quick capture, detail, edit, benefit and archive/restore work end to end and stay accessible", async ({ page, browserName }, info) => {
-  // KNOWN DEFECT (open, see docs/reports/AGI-L1-002.md): the Playwright Firefox build's content process crashes partway
-  // through this flow. Direct loads, soft navigation, the full create-form redirect and validation all pass in Firefox;
-  // the whole flow passes in Chromium at 1440/768/390 px. Needs manual Firefox verification. Reported as fixme, not passed.
-  // Observed on the Windows workstation only; CI (Linux) runs the flow in Firefox to establish whether it is platform-specific.
-  test.fixme(browserName === "firefox" && process.platform === "win32", "Firefox (Windows) content-process crash during quick-capture flow (open defect)");
+test("quick capture, detail, edit, benefit and archive/restore work end to end and stay accessible", async ({ page }, info) => {
   const csp = watchCsp(page);
   const title = `Synthetic E2E Programme ${info.project.name} ${Date.now()}`;
 
@@ -15,6 +10,9 @@ test("quick capture, detail, edit, benefit and archive/restore work end to end a
   await expect(page.getByRole("heading", { level: 1, name: "Opportunity library" })).toBeVisible();
   await expectNoAxeViolations(page, "library");
   await expectNoHorizontalOverflow(page);
+  // DEF-L1-002-01: in Firefox (Windows and Linux), a Server Action redirect from a page that axe-core was injected into
+  // crashes the content process. Without the injected scanner the flow passes, so reload to drop it before interacting.
+  await page.reload();
 
   const capture = page.getByRole("form", { name: "Quick capture" });
   await capture.getByLabel("Title").fill(title);

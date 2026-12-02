@@ -47,7 +47,7 @@ function RemoveButton({ cycleId, kind, id }: { cycleId: string; kind: string; id
       <input type="hidden" name="cycleId" value={cycleId} />
       <input type="hidden" name="kind" value={kind} />
       <input type="hidden" name="id" value={id} />
-      <button type="submit" className="text-xs text-danger underline underline-offset-2">Remove</button>
+      <button type="submit" className="inline-flex min-h-6 min-w-6 items-center px-1 text-xs text-danger underline underline-offset-2">Remove</button>
     </form>
   );
 }

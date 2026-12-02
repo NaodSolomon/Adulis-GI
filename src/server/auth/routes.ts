@@ -29,6 +29,14 @@ export const ROUTE_INVENTORY: Record<string, RoutePolicy> = {
   "/organizations/new": "founder",
   "/organizations/[id]": "founder",
   "/organizations/[id]/edit": "founder",
+  "/startups": "founder",
+  "/startups/new": "founder",
+  "/startups/[id]": "founder",
+  "/startups/[id]/edit": "founder",
+  "/funding-reports": "founder",
+  "/funding-reports/new": "founder",
+  "/funding-reports/[id]": "founder",
+  "/funding-reports/[id]/edit": "founder",
   "/api/v1/session": "founder",
 };
 

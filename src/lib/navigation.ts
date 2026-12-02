@@ -33,8 +33,8 @@ export const NAVIGATION: NavGroup[] = [
     items: [
       { href: "/investors", label: "Investors", available: true },
       { href: "/organizations", label: "Organizations", available: true },
-      { href: "/startups", label: "Startups", available: false },
-      { href: "/funding-reports", label: "Funding reports", available: false },
+      { href: "/startups", label: "Startups", available: true },
+      { href: "/funding-reports", label: "Funding reports", available: true },
     ],
   },
   {

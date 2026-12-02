@@ -78,3 +78,16 @@ export function range(min: unknown, max: unknown, currency: unknown): string | n
   if (min !== null && max !== null) return `${money(min)}–${money(max)} ${c}`;
   return min !== null ? `From ${money(min)} ${c}` : `Up to ${money(max)} ${c}`;
 }
+
+/** A `date` column as YYYY-MM-DD (postgres.js parses dates as UTC midnight). */
+export const isoDate = (v: unknown): string | null => (v === null || v === undefined ? null : v instanceof Date ? v.toISOString().slice(0, 10) : String(v).slice(0, 10));
+
+const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+/** Shows only the part of a date that is actually known. */
+export function partialDate(v: unknown, precision: unknown): string {
+  const d = isoDate(v);
+  if (!d || precision === "unknown") return "Date unknown";
+  if (precision === "year") return d.slice(0, 4);
+  if (precision === "month") return `${MONTHS[Number(d.slice(5, 7)) - 1]} ${d.slice(0, 4)}`;
+  return d;
+}

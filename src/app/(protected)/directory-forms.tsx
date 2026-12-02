@@ -5,7 +5,10 @@ import { Notice } from "@/components/ui/feedback";
 import { SubmitButton } from "@/components/ui/submit-button";
 import type { ActionState } from "@/lib/action-state";
 import { options } from "@/lib/labels";
-import { addInvestorDetailAction, attachEvidenceAction, saveInvestorAction, saveOrganizationAction } from "./directory-actions";
+import {
+  addInvestorDetailAction, addStartupDetailAction, addStatisticAction, attachEvidenceAction, saveInvestorAction, saveOrganizationAction,
+  saveReportAction, saveStartupAction,
+} from "./directory-actions";
 
 const initial: ActionState = {};
 const val = (s: ActionState, k: string, fallback: string | null | undefined = "") => s.values?.[k] ?? fallback ?? "";
@@ -117,6 +120,132 @@ export function EvidenceForm({ target, targetId, returnPath }: { target: "organi
       <TextField label="Supporting excerpt" name="excerpt" optional defaultValue={val(state, "excerpt")} />
       <FormFeedback state={state} />
       <SubmitButton variant="secondary">Attach source</SubmitButton>
+    </form>
+  );
+}
+
+const OPERATING = ["unknown", "active", "inactive", "acquired", "shut_down"];
+const STAGES = ["unknown", "idea", "pre_seed", "seed", "series_a", "series_b", "series_c_plus", "growth", "public", "not_applicable"];
+const RELEVANCE = ["unknown", "high", "medium", "low", "not_relevant"];
+const PRECISION = [{ value: "unknown", label: "Date unknown" }, { value: "year", label: "Year only" }, { value: "month", label: "Month only" }, { value: "date", label: "Exact date" }];
+
+export interface StartupValues { id?: string; version?: number; name?: string; website?: string | null; founded_year?: number | null; country_code?: string | null; sector?: string | null; description?: string | null; business_model?: string | null; operating_status?: string; funding_stage?: string; relevance?: string }
+
+export function StartupForm({ initialValues }: { initialValues?: StartupValues }) {
+  const [state, action] = useActionState(saveStartupAction, initial);
+  const i = initialValues ?? {};
+  return (
+    <form action={action} className="flex flex-col gap-4" aria-label={i.id ? "Edit startup" : "New startup"}>
+      {i.id && <><input type="hidden" name="id" value={i.id} /><input type="hidden" name="version" value={i.version} /></>}
+      <div className="grid gap-4 sm:grid-cols-2">
+        <TextField label="Company name" name="name" defaultValue={val(state, "name", i.name)} error={err(state, "name")} maxLength={300} />
+        <TextField label="Website" name="website" type="url" optional defaultValue={val(state, "website", i.website)} error={err(state, "website")} />
+        <TextField label="Founded (year)" name="foundedYear" optional inputMode="numeric" defaultValue={val(state, "foundedYear", i.founded_year?.toString())} error={err(state, "foundedYear")} />
+        <TextField label="Country code" name="countryCode" optional maxLength={2} defaultValue={val(state, "countryCode", i.country_code)} error={err(state, "countryCode")} hint="Two letters, e.g. ET, KE, NG." />
+        <TextField label="Industry / sector" name="sector" optional defaultValue={val(state, "sector", i.sector)} error={err(state, "sector")} />
+        <SelectField label="Operating status" name="operatingStatus" defaultValue={val(state, "operatingStatus", i.operating_status ?? "unknown")} options={options(OPERATING)} />
+        <SelectField label="Funding stage" name="fundingStage" defaultValue={val(state, "fundingStage", i.funding_stage ?? "unknown")} options={options(STAGES)} />
+        <SelectField label="Relevance to Adulis (manual)" name="relevance" defaultValue={val(state, "relevance", i.relevance ?? "unknown")} options={options(RELEVANCE)} />
+      </div>
+      <TextAreaField label="Description" name="description" optional defaultValue={val(state, "description", i.description)} />
+      <TextAreaField label="Business model" name="businessModel" optional defaultValue={val(state, "businessModel", i.business_model)} />
+      <FormFeedback state={state} />
+      <div><SubmitButton>{i.id ? "Save changes" : "Create startup"}</SubmitButton></div>
+    </form>
+  );
+}
+
+type Option = { id: string; label: string };
+const DETAIL_TITLES = { event: "Add event", participation: "Add programme participation", transaction: "Add funding event", participant: "Link investor" } as const;
+
+export function StartupDetailForm({ startupId, detail, cycles = [], investors = [], transactionId }: { startupId: string; detail: keyof typeof DETAIL_TITLES; cycles?: Option[]; investors?: Option[]; transactionId?: string }) {
+  const [state, action] = useActionState(addStartupDetailAction, initial);
+  const title = DETAIL_TITLES[detail];
+  return (
+    <form action={action} className="flex flex-col gap-3" aria-label={title}>
+      <input type="hidden" name="startupId" value={startupId} />
+      <input type="hidden" name="detail" value={detail} />
+      {transactionId && <input type="hidden" name="transactionId" value={transactionId} />}
+      {detail === "event" && (
+        <div className="grid gap-3 sm:grid-cols-3">
+          <SelectField label="Event" name="eventKind" defaultValue={val(state, "eventKind", "expansion")} options={options(["founded", "launch", "expansion", "acquisition", "pivot", "award", "accelerator", "inactive", "shutdown", "other"])} />
+          <TextField label="Date" name="date" type="date" optional defaultValue={val(state, "date")} error={err(state, "date")} />
+          <SelectField label="Date precision" name="precision" defaultValue={val(state, "precision", "unknown")} options={PRECISION} />
+          <div className="sm:col-span-3"><TextField label="Description" name="description" optional defaultValue={val(state, "description")} /></div>
+        </div>
+      )}
+      {detail === "participation" && (
+        <div className="grid gap-3 sm:grid-cols-2">
+          <SelectField label="Programme cycle" name="cycleId" defaultValue={val(state, "cycleId", cycles[0]?.id ?? "")} options={cycles.map((c) => ({ value: c.id, label: c.label }))} error={err(state, "cycleId")} />
+          <SelectField label="Outcome" name="outcome" defaultValue={val(state, "outcome", "participant")} options={options(["participant", "applicant", "finalist", "winner", "awardee", "alumni", "unknown"])} />
+        </div>
+      )}
+      {detail === "transaction" && (
+        <div className="grid gap-3 sm:grid-cols-3">
+          <SelectField label="Funding type" name="kind" defaultValue={val(state, "kind", "unknown")} options={options(["unknown", "equity", "grant", "debt", "convertible", "prize", "other"])} />
+          <SelectField label="Round stage" name="stage" defaultValue={val(state, "stage", "unknown")} options={options(STAGES)} />
+          <SelectField label="Status" name="status" defaultValue={val(state, "status", "unknown")} options={options(["unknown", "announced", "closed", "reported", "cancelled"])} />
+          <TextField label="Amount (if disclosed)" name="amount" optional inputMode="decimal" defaultValue={val(state, "amount")} error={err(state, "amount")} />
+          <TextField label="Currency" name="currency" optional maxLength={3} defaultValue={val(state, "currency")} error={err(state, "currency")} />
+          <SelectField label="Amount basis" name="amountBasis" defaultValue={val(state, "amountBasis", "unknown")} options={options(["unknown", "standalone", "incremental", "cumulative", "target"])} />
+          <TextField label="Announced" name="date" type="date" optional defaultValue={val(state, "date")} error={err(state, "date")} />
+          <SelectField label="Date precision" name="precision" defaultValue={val(state, "precision", "unknown")} options={PRECISION} />
+          <SelectField label="Linked programme" name="cycleId" optional defaultValue={val(state, "cycleId", "")} options={[{ value: "", label: "None" }, ...cycles.map((c) => ({ value: c.id, label: c.label }))]} />
+          <div className="sm:col-span-3"><TextField label="Description" name="description" optional defaultValue={val(state, "description")} /></div>
+        </div>
+      )}
+      {detail === "participant" && (
+        <div className="grid gap-3 sm:grid-cols-3">
+          <SelectField label="Investor" name="investorId" defaultValue={val(state, "investorId", investors[0]?.id ?? "")} options={investors.map((x) => ({ value: x.id, label: x.label }))} error={err(state, "investorId")} />
+          <SelectField label="Role" name="role" defaultValue={val(state, "role", "participant")} options={options(["participant", "lead", "unknown"])} />
+          <TextField label="Disclosed amount" name="disclosedAmount" optional inputMode="decimal" defaultValue={val(state, "disclosedAmount")} error={err(state, "disclosedAmount")} />
+        </div>
+      )}
+      <FormFeedback state={state} />
+      <div><SubmitButton variant="secondary">{title}</SubmitButton></div>
+    </form>
+  );
+}
+
+export interface ReportValues { id?: string; version?: number; title?: string; publisher?: string | null; published_on?: string | null; period_start?: string | null; period_end?: string | null; methodology?: string | null; url?: string | null }
+
+export function ReportForm({ initialValues }: { initialValues?: ReportValues }) {
+  const [state, action] = useActionState(saveReportAction, initial);
+  const i = initialValues ?? {};
+  return (
+    <form action={action} className="flex flex-col gap-4" aria-label={i.id ? "Edit funding report" : "New funding report"}>
+      {i.id && <><input type="hidden" name="id" value={i.id} /><input type="hidden" name="version" value={i.version} /></>}
+      <div className="grid gap-4 sm:grid-cols-2">
+        <TextField label="Report title" name="title" defaultValue={val(state, "title", i.title)} error={err(state, "title")} maxLength={300} />
+        <TextField label="Publisher" name="publisherName" optional defaultValue={val(state, "publisherName", i.publisher)} error={err(state, "publisherName")} />
+        <TextField label="Published on" name="publishedOn" type="date" optional defaultValue={val(state, "publishedOn", i.published_on)} error={err(state, "publishedOn")} />
+        <TextField label="Link" name="url" type="url" optional defaultValue={val(state, "url", i.url)} error={err(state, "url")} />
+        <TextField label="Period start" name="periodStart" type="date" optional defaultValue={val(state, "periodStart", i.period_start)} error={err(state, "periodStart")} />
+        <TextField label="Period end" name="periodEnd" type="date" optional defaultValue={val(state, "periodEnd", i.period_end)} error={err(state, "periodEnd")} />
+      </div>
+      <TextAreaField label="Methodology and provenance" name="methodology" optional defaultValue={val(state, "methodology", i.methodology)} />
+      <FormFeedback state={state} />
+      <div><SubmitButton>{i.id ? "Save changes" : "Create report"}</SubmitButton></div>
+    </form>
+  );
+}
+
+export function StatisticForm({ reportId }: { reportId: string }) {
+  const [state, action] = useActionState(addStatisticAction, initial);
+  return (
+    <form action={action} className="flex flex-col gap-3" aria-label="Add published statistic">
+      <input type="hidden" name="reportId" value={reportId} />
+      <div className="grid gap-3 sm:grid-cols-2">
+        <TextField label="Metric (as published)" name="metric" defaultValue={val(state, "metric")} error={err(state, "metric")} maxLength={200} />
+        <TextField label="Value (as published)" name="value" optional inputMode="decimal" defaultValue={val(state, "value")} error={err(state, "value")} hint="Leave empty if the report gives no figure." />
+        <TextField label="Unit" name="unit" defaultValue={val(state, "unit")} error={err(state, "unit")} hint="E.g. USD, deals, percent." maxLength={40} />
+        <TextField label="Currency" name="currency" optional maxLength={3} defaultValue={val(state, "currency")} error={err(state, "currency")} />
+        <TextField label="Statistic period start" name="periodStart" type="date" optional defaultValue={val(state, "periodStart")} error={err(state, "periodStart")} />
+        <TextField label="Statistic period end" name="periodEnd" type="date" optional defaultValue={val(state, "periodEnd")} error={err(state, "periodEnd")} />
+      </div>
+      <TextField label="Scope (geography, sector)" name="scope" optional defaultValue={val(state, "scope")} error={err(state, "scope")} />
+      <FormFeedback state={state} />
+      <div><SubmitButton variant="secondary">Add statistic</SubmitButton></div>
     </form>
   );
 }

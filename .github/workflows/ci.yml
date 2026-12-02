@@ -108,3 +108,30 @@ jobs:
       - name: Stop local Supabase
         if: always()
         run: pnpm supabase:stop > /dev/null
+
+  e2e:
+    # Playwright browser tests (Chromium desktop/tablet/mobile, Firefox desktop) against the production build and a
+    # LOCAL Supabase stack with synthetic founders. No traces, screenshots or artifacts are uploaded (public logs).
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Start local Supabase (output suppressed; it prints local development keys)
+        run: pnpm supabase:start > /dev/null
+      - name: Production build
+        run: pnpm build
+      - name: Install Playwright browsers
+        run: pnpm exec playwright install --with-deps chromium firefox
+      - name: Browser and accessibility tests
+        run: pnpm test:e2e
+      - name: Stop local Supabase
+        if: always()
+        run: pnpm supabase:stop > /dev/null

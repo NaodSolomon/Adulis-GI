@@ -11,7 +11,6 @@ const expectedHeaders = {
   "x-content-type-options": "nosniff",
   "referrer-policy": "no-referrer",
   "x-frame-options": "DENY",
-  "content-security-policy": "frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'",
   "permissions-policy": "camera=(), microphone=(), geolocation=()",
   "x-robots-tag": "noindex, nofollow",
 };
@@ -71,6 +70,21 @@ try {
   for (const [name, value] of Object.entries(expectedHeaders)) {
     check(`header ${name}`, () => assert.equal(home.headers.get(name), value));
   }
+  const csp = home.headers.get("content-security-policy") ?? "";
+  const nonce = csp.match(/'nonce-([A-Za-z0-9+/=]+)'/)?.[1];
+  check("CSP restricts scripts to a per-request nonce with strict-dynamic", () => {
+    assert.ok(nonce, "nonce missing from script-src");
+    assert.match(csp, /script-src 'self' 'nonce-[^']+' 'strict-dynamic'(;|$)/); // no unsafe-inline / unsafe-eval in production
+    for (const d of ["default-src 'self'", "object-src 'none'", "base-uri 'self'", "form-action 'self'", "frame-ancestors 'none'"]) assert.ok(csp.includes(d), d);
+  });
+  check("every inline and external script in the page carries the request nonce", () => {
+    const scripts = [...html.matchAll(/<script(\s[^>]*)?>/g)].map((m) => m[0]);
+    assert.ok(scripts.length > 0);
+    for (const tag of scripts) assert.ok(tag.includes(`nonce="${nonce}"`), tag.slice(0, 80));
+  });
+  const second = await get("/");
+  check("a fresh nonce is issued per request", () => assert.notEqual((second.headers.get("content-security-policy") ?? "").match(/'nonce-([^']+)'/)?.[1], nonce));
+  check("no HSTS over plain HTTP", () => assert.equal(home.headers.get("strict-transport-security"), null));
   const missingAsset = await get("/_next/static/does-not-exist.js");
   check("unknown static asset returns 404", () => assert.equal(missingAsset.status, 404));
   const unknownRoute = await get("/this-route-does-not-exist");
@@ -84,11 +98,11 @@ try {
     assert.doesNotMatch(signInHtml, /type="password"/);
   });
   check("auth pages are not cacheable", () => assert.match(signIn.headers.get("cache-control") ?? "", /no-store/));
-  const appPage = await get("/app");
-  check("protected page fails closed: /app", () => unavailable(appPage));
+  const appPage = await get("/dashboard");
+  check("protected page fails closed: /dashboard", () => unavailable(appPage));
   const mfaPage = await get("/mfa/enroll");
   check("identity page fails closed: /mfa/enroll", () => unavailable(mfaPage));
-  const forged = await get("/app", { cookie: "sb-127-auth-token=base64-forged; agi_role=founder", "x-agi-role": "founder", "x-user-id": "00000000-0000-4000-8000-000000000001" });
+  const forged = await get("/dashboard", { cookie: "sb-127-auth-token=base64-forged; agi_role=founder", "x-agi-role": "founder", "x-user-id": "00000000-0000-4000-8000-000000000001" });
   check("forged cookies and role headers grant nothing", () => unavailable(forged));
   const api = await get("/api/v1/session");
   const apiBody = await api.json().catch(() => ({}));

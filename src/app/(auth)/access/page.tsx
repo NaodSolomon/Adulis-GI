@@ -14,9 +14,9 @@ export default async function AccessPage({ searchParams }: { searchParams: Promi
   const message = MESSAGES[typeof reason === "string" ? reason : ""] ?? MESSAGES.unauthorized!;
   return (
     <>
-      <h1 className="text-2xl font-semibold">{message.title}</h1>
+      <h1 className="text-2xl font-semibold text-fg">{message.title}</h1>
       <Notice tone="error">{message.body}</Notice>
-      <Link className="text-sm text-teal-700 underline dark:text-teal-400" href="/sign-in">Go to sign in</Link>
+      <Link className="text-sm text-accent underline underline-offset-2" href="/sign-in">Go to sign in</Link>
     </>
   );
 }

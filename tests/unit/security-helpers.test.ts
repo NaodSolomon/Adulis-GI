@@ -21,15 +21,15 @@ describe("safeNextPath (open-redirect protection)", () => {
     "/unknown",
     `/${"a".repeat(600)}`,
   ])("rejects %j", (raw) => {
-    expect(safeNextPath(raw)).toBe("/app");
+    expect(safeNextPath(raw)).toBe("/dashboard");
   });
 
   it("rejects non-strings", () => {
-    expect(safeNextPath(undefined)).toBe("/app");
-    expect(safeNextPath(["/app"])).toBe("/app");
+    expect(safeNextPath(undefined)).toBe("/dashboard");
+    expect(safeNextPath(["/dashboard"])).toBe("/dashboard");
   });
 
-  it.each(["/app", "/mfa/enroll", "/reset-password", "/api/v1/session", "/app?x=1"])("accepts internal path %j", (raw) => {
+  it.each(["/dashboard", "/mfa/enroll", "/reset-password", "/api/v1/session", "/dashboard?x=1"])("accepts internal path %j", (raw) => {
     expect(safeNextPath(raw)).toBe(raw);
   });
 });

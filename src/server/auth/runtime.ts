@@ -86,7 +86,7 @@ const evaluateCached = cache(async (requirement: Requirement): Promise<AccessCon
 });
 
 /** Page/Server Action guard: returns the founder context or redirects. */
-export async function requireFounderPage(requirement: Requirement = "full", currentPath = "/app") {
+export async function requireFounderPage(requirement: Requirement = "full", currentPath = "/dashboard") {
   const ctx = await evaluateCached(requirement);
   if (ctx.decision.kind !== "allow" || !ctx.identity || !ctx.accountId) {
     redirect(denialRedirect(ctx.decision.kind === "deny" ? ctx.decision.reason : "unauthenticated", currentPath));

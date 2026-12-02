@@ -26,8 +26,8 @@ export function SignInForm({ next }: { next: string }) {
       <Feedback state={state} />
       <SubmitButton>Sign in</SubmitButton>
       <div className="flex justify-between text-sm">
-        <Link className="text-teal-700 underline dark:text-teal-400" href="/forgot-password">Forgot password?</Link>
-        <Link className="text-teal-700 underline dark:text-teal-400" href="/verify-email">Resend confirmation</Link>
+        <Link className="text-accent underline underline-offset-2" href="/forgot-password">Forgot password?</Link>
+        <Link className="text-accent underline underline-offset-2" href="/verify-email">Resend confirmation</Link>
       </div>
     </form>
   );
@@ -52,7 +52,7 @@ export function ResetPasswordForm() {
     <form action={action} className="flex flex-col gap-4">
       <Field label="New password" name="password" type="password" autoComplete="new-password" />
       <Field label="Confirm new password" name="confirm" type="password" autoComplete="new-password" />
-      <p className="text-xs text-slate-600 dark:text-slate-400">{passwordHint}</p>
+      <p className="text-xs text-fg-muted">{passwordHint}</p>
       <Feedback state={state} />
       <SubmitButton>Change password</SubmitButton>
     </form>
@@ -96,7 +96,7 @@ export function InviteFlow() {
       <input type="hidden" name="token" value={token} />
       <Field label="Password" name="password" type="password" autoComplete="new-password" />
       <Field label="Confirm password" name="confirm" type="password" autoComplete="new-password" />
-      <p className="text-xs text-slate-600 dark:text-slate-400">{passwordHint}</p>
+      <p className="text-xs text-fg-muted">{passwordHint}</p>
       <Feedback state={state} />
       <SubmitButton>Accept invitation</SubmitButton>
     </form>
@@ -132,7 +132,7 @@ export function MfaEnrollFlow({ next }: { next: string }) {
       <p className="text-sm">Scan this code with your authenticator app, or enter the key manually, then type the 6-digit code it shows.</p>
       {/* eslint-disable-next-line @next/next/no-img-element -- provider-generated SVG data URI */}
       <img src={current.qrCode} alt="Authenticator setup QR code" className="mx-auto h-48 w-48 rounded bg-white p-2" />
-      <p className="break-all rounded bg-slate-100 px-3 py-2 font-mono text-sm dark:bg-slate-800">{current.secret}</p>
+      <p className="break-all rounded bg-surface-muted px-3 py-2 font-mono text-sm">{current.secret}</p>
       <input type="hidden" name="next" value={next} />
       <input type="hidden" name="factorId" value={current.factorId} />
       <Field label="6-digit code" name="code" inputMode="numeric" pattern="[0-9]{6}" maxLength={6} autoComplete="one-time-code" />

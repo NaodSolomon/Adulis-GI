@@ -8,7 +8,7 @@ export default async function SignInPage({ searchParams }: { searchParams: Promi
   const next = safeNextPath(params.next);
   return (
     <>
-      <h1 className="text-2xl font-semibold">Sign in</h1>
+      <h1 className="text-2xl font-semibold text-fg">Sign in</h1>
       {params.signed_out && <Notice tone="success">You have signed out.</Notice>}
       {params.reset && <Notice tone="success">Your password was changed. Sign in with the new password.</Notice>}
       {params.verified && <Notice tone="success">Your email address is confirmed. Sign in to continue.</Notice>}

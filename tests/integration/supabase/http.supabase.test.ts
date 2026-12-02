@@ -101,7 +101,7 @@ async function founder(tag: string, opts: { mfa: boolean }) {
 describe("HTTP boundary (real server, real local Supabase)", () => {
   it("redirects unauthenticated page requests to sign-in and rejects API requests with 401", async () => {
     const b = browser();
-    expect(location(await b.get("/app"))).toBe("/sign-in?next=%2Fapp");
+    expect(location(await b.get("/dashboard"))).toBe("/sign-in?next=%2Fdashboard");
     expect(location(await b.get("/some/future/module"))).toBe("/sign-in?next=%2Fsome%2Ffuture%2Fmodule");
     const api = await b.get("/api/v1/session");
     expect(api.status).toBe(401);
@@ -110,8 +110,8 @@ describe("HTTP boundary (real server, real local Supabase)", () => {
 
   it("ignores malicious post-sign-in redirect targets", async () => {
     const html = await (await browser().get("/sign-in?next=https%3A%2F%2Fevil.example%2Fsteal")).text();
-    expect(html).toContain('name="next" value="/app"');
-    expect(html).toContain('{\\"next\\":\\"/app\\"}'); // the form component receives only the sanitized target
+    expect(html).toContain('name="next" value="/dashboard"');
+    expect(html).toContain('{\\"next\\":\\"/dashboard\\"}'); // the form component receives only the sanitized target
     // Next.js echoes the requested URL (JSON-escaped) in its payload; no redirect value or link may use it.
     expect(html).not.toMatch(/(value|href|action)="[^"]*evil\.example/);
     expect(html).not.toMatch(/\\"next\\":\\"[^"]*evil/);
@@ -119,10 +119,10 @@ describe("HTTP boundary (real server, real local Supabase)", () => {
 
   it("grants a fully assured founder access to the page and API, with no-store responses", async () => {
     const f = await founder("full", { mfa: true });
-    const page = await f.get("/app");
+    const page = await f.get("/dashboard");
     expect(page.status).toBe(200);
     expect(page.headers.get("cache-control")).toContain("no-store");
-    expect(await page.text()).toContain("signed in");
+    expect(await page.text()).toContain("Dashboard");
     const api = await f.get("/api/v1/session");
     expect(api.status).toBe(200);
     expect((await api.json()).account_id).toBe(f.accountId);
@@ -130,7 +130,7 @@ describe("HTTP boundary (real server, real local Supabase)", () => {
 
   it("sends an aal1 founder to MFA enrollment, and headers cannot claim a higher assurance level", async () => {
     const f = await founder("aal1", { mfa: false });
-    expect(location(await f.get("/app", { "x-agi-aal": "aal2", "x-user-role": "founder" }))).toBe("/mfa/enroll?next=%2Fapp");
+    expect(location(await f.get("/dashboard", { "x-agi-aal": "aal2", "x-user-role": "founder" }))).toBe("/mfa/enroll?next=%2Fdashboard");
     expect((await f.get("/api/v1/session")).status).toBe(403);
     expect((await f.get("/mfa/enroll")).status).toBe(200);
   });
@@ -142,38 +142,38 @@ describe("HTTP boundary (real server, real local Supabase)", () => {
     await raw.auth.admin.updateUserById(created.subject, { email_confirm: true });
     const b = browser();
     expect((await b.client.auth.signInWithPassword({ email, password: PW })).error).toBeNull();
-    expect(location(await b.get("/app"))).toBe("/access?reason=unauthorized");
+    expect(location(await b.get("/dashboard"))).toBe("/access?reason=unauthorized");
     expect((await b.get("/api/v1/session")).status).toBe(403);
   });
 
   it("denies a revoked founder on the next request (provider ban applied)", async () => {
     const keeper = await founder("keeper", { mfa: true });
     const f = await founder("revoked", { mfa: true });
-    expect((await f.get("/app")).status).toBe(200);
+    expect((await f.get("/dashboard")).status).toBe(200);
     expect((await revokeAccount(db.runtime, admin(), { accountId: f.accountId, actor: { kind: "account", accountId: keeper.accountId } })).providerBanned).toBe(true);
     // The provider rejects the banned session, so the proxy denies before the page guard runs.
-    expect(["/access?reason=revoked", "/sign-in?next=%2Fapp"]).toContain(location(await f.get("/app")));
+    expect(["/access?reason=revoked", "/sign-in?next=%2Fdashboard"]).toContain(location(await f.get("/dashboard")));
     expect([401, 403]).toContain((await f.get("/api/v1/session")).status);
   });
 
   it("denies a revoked founder from database state alone while the provider token is still valid", async () => {
     const keeper = await founder("keeper2", { mfa: true });
     const f = await founder("revoked2", { mfa: true });
-    expect((await f.get("/app")).status).toBe(200);
+    expect((await f.get("/dashboard")).status).toBe(200);
     // Fault injection on the real provider: the ban step fails, so the provider session stays valid.
     const banFails = { ...admin(), banUser: async () => { throw new Error("simulated ban failure"); } };
     expect((await revokeAccount(db.runtime, banFails, { accountId: f.accountId, actor: { kind: "account", accountId: keeper.accountId } })).providerBanned).toBe(false);
-    expect(location(await f.get("/app"))).toBe("/access?reason=revoked");
+    expect(location(await f.get("/dashboard"))).toBe("/access?reason=revoked");
     expect((await f.get("/api/v1/session")).status).toBe(403);
   });
 
   it("denies a signed-out session even if its cookies are replayed", async () => {
     const f = await founder("signout", { mfa: true });
-    expect((await f.get("/app")).status).toBe(200);
+    expect((await f.get("/dashboard")).status).toBe(200);
     const replayCookie = f.cookie();
     await endCurrentSession(db.runtime, supabaseSessionProvider(f.client));
-    const replay = await fetch(`${ORIGIN}/app`, { redirect: "manual", headers: { cookie: replayCookie } });
-    expect([`/access?reason=session-expired`, "/sign-in?next=%2Fapp"]).toContain(location(replay));
+    const replay = await fetch(`${ORIGIN}/dashboard`, { redirect: "manual", headers: { cookie: replayCookie } });
+    expect([`/access?reason=session-expired`, "/sign-in?next=%2Fdashboard"]).toContain(location(replay));
   });
 
   it("rejects a cross-origin Server Action (CSRF) without performing the action", async () => {
@@ -184,7 +184,7 @@ describe("HTTP boundary (real server, real local Supabase)", () => {
     const form = new FormData();
     form.set("email", "victim@example.test");
     form.set("password", "irrelevant-Passw0rd");
-    form.set("next", "/app");
+    form.set("next", "/dashboard");
     const res = await fetch(`${ORIGIN}/sign-in`, { method: "POST", redirect: "manual", body: form, headers: { "Next-Action": actionId!, Origin: "https://evil.example" } });
     expect(res.status).not.toBe(303);
     const after = await db.owner`select count(*)::int as n from agi.audit_event where action = 'auth.sign_in'`;

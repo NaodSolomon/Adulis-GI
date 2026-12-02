@@ -3,7 +3,7 @@
 
 export type RoutePolicy = "public" | "identity" | "founder";
 
-/** Every route in src/app, by URL path. */
+/** Every route in src/app, by URL path (dynamic segments in [brackets]). */
 export const ROUTE_INVENTORY: Record<string, RoutePolicy> = {
   "/": "public",
   "/sign-in": "public",
@@ -15,7 +15,8 @@ export const ROUTE_INVENTORY: Record<string, RoutePolicy> = {
   "/mfa/enroll": "identity",
   "/mfa/challenge": "identity",
   "/reset-password": "identity",
-  "/app": "founder",
+  "/dashboard": "founder",
+  "/settings/account": "founder",
   "/api/v1/session": "founder",
 };
 

@@ -22,7 +22,8 @@
     "db:migrate": "tsx scripts/db-migrate.mts",
     "operator": "tsx scripts/operator.mts",
     "supabase:start": "supabase start -x realtime,storage-api,imgproxy,postgrest,postgres-meta,studio,edge-runtime,logflare,vector,supavisor",
-    "supabase:stop": "supabase stop"
+    "supabase:stop": "supabase stop",
+    "test:e2e": "playwright test"
   },
   "dependencies": {
     "@supabase/ssr": "0.12.7",
@@ -36,6 +37,8 @@
     "zod": "4.6.7"
   },
   "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "@playwright/test": "1.65.2",
     "@tailwindcss/postcss": "4.3.5",
     "@types/node": "26.6.11",
     "@types/react": "19.3.3",

@@ -43,7 +43,7 @@ export const toneForStatus: Record<string, "neutral" | "info" | "success" | "war
   low: "info",
   none: "neutral",
   eligible: "success",
-  conditionally_eligible: "info",
+  conditionally_eligible: "warning",
   ineligible: "danger",
   future_eligible: "info",
 };

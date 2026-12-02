@@ -14,7 +14,7 @@ Source of truth for sequencing: [AGI-21 Master Work Order Register](AGI-21_Maste
 | AGI-L1-003 | Investor and organization directories | **Local: implemented and verified; unmerged** | [Report](../reports/AGI-L1-003.md) |
 | AGI-L1-004 | Startup and funding report directories | **Local: implemented and verified; unmerged** | [Report](../reports/AGI-L1-004.md) |
 | AGI-L1-005 | Source management and historical records | **Local: implemented and verified; unmerged** | [Report](../reports/AGI-L1-005.md) |
-| AGI-L1-006 | Search, filters, watchlist and manual assessment | Authorized (AGI-BATCH-001), not started | |
+| AGI-L1-006 | Search, filters, watchlist and manual assessment | **Local: implemented and verified; unmerged.** Open: intermittent Firefox automation crash (DEF-L1-006-01) | [Report](../reports/AGI-L1-006.md) |
 | AGI-L1-007 | Calendar, basic applications and dashboard | Authorized (AGI-BATCH-001), not started | |
 | AGI-L1-008 | Security, regression and backup restoration | Authorized (AGI-BATCH-001), not started | |
 | AGI-L1-009 | Founder acceptance and initial deployment | Planned | Not authorized |

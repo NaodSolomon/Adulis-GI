@@ -323,13 +323,38 @@ export async function removeChild(sql: Sql, actor: string, kind: keyof typeof CH
 }
 
 // ---------------- Reads ----------------
+const nullable = <T extends z.ZodType>(schema: T) => z.preprocess((v) => (v === "" || v === undefined || v === null ? null : v), schema.nullable()).default(null);
+
+/** Stages a programme can target. "unknown" and "not_applicable" are not targets, so they aren't filterable. */
+export const STAGE_TARGETS = ["idea", "pre_seed", "seed", "series_a", "series_b", "series_c_plus", "growth"] as const;
+export const APPLICATION_STATUSES = ["shortlisted", "preparing", "ready", "submitted", "interview", "accepted", "rejected", "withdrawn", "declined"] as const;
+export const EQUITY_FILTERS = ["takes_equity", "no_equity", "unknown"] as const;
+export const DEADLINE_FILTERS = ["7", "30", "90", "none"] as const;
+
 export const listSchema = z.object({
   q: z.preprocess((v) => (typeof v === "string" ? v.trim().slice(0, 200) : ""), z.string()).default(""),
-  category: z.preprocess((v) => (v === "" || v === undefined ? null : v), category.nullable()).default(null),
-  status: z.preprocess((v) => (v === "" || v === undefined ? null : v), z.enum(STATUSES).nullable()).default(null),
+  category: nullable(category),
+  status: nullable(z.enum(STATUSES)),
+  country: nullable(z.string().trim().toUpperCase().regex(/^[A-Z]{2}$/, "Use a two-letter country code.")),
+  stage: nullable(z.enum(STAGE_TARGETS)),
+  fundingType: nullable(z.enum(BENEFIT_KINDS)),
+  minAmount: nullable(z.coerce.number().positive().max(1e15)),
+  currency: nullable(z.string().trim().toUpperCase().regex(/^[A-Z]{3}$/, "Use a three-letter currency code.")),
+  equity: nullable(z.enum(EQUITY_FILTERS)),
+  maxEquity: nullable(z.coerce.number().min(0).max(100)),
+  deadline: nullable(z.enum(DEADLINE_FILTERS)),
+  eligibility: nullable(z.enum(ELIGIBILITY)),
+  verification: nullable(z.enum(VERIFICATIONS)),
+  priority: nullable(z.enum(PRIORITIES)),
+  attendance: nullable(z.enum(ATTENDANCE)),
+  application: nullable(z.enum([...APPLICATION_STATUSES, "none"])),
+  watch: z.preprocess((v) => v === "1" || v === "true", z.boolean()).default(false),
   archived: z.preprocess((v) => v === "1" || v === "true", z.boolean()).default(false),
   page: z.coerce.number().int().min(1).max(10_000).default(1),
+}).superRefine((v, ctx) => {
+  if (v.minAmount !== null && !v.currency) ctx.addIssue({ code: "custom", path: ["currency"], message: "Choose the currency for the minimum amount." });
 });
+export type ListFilters = z.infer<typeof listSchema>;
 
 export interface OpportunityRow {
   cycle_id: string;
@@ -339,36 +364,114 @@ export interface OpportunityRow {
   status: string;
   verification: string;
   priority: string;
+  eligibility: string;
+  attendance: string;
   needs_research: boolean;
   categories: string[];
   next_deadline: string | null;
   archived: boolean;
+  watched: boolean;
 }
 
 export const PAGE_SIZE = 25;
 
-export async function listOpportunities(sql: Sql, input: unknown): Promise<{ rows: OpportunityRow[]; total: number; page: number }> {
+// A deadline counts as dated only when the day is known (exact or date precision); month/year-only deadlines never
+// match a "within N days" window.
+const DEADLINE_DAY = "coalesce(e.event_date, (e.starts_at at time zone 'UTC')::date)";
+
+/**
+ * Filtered, paginated opportunity cycles. The count uses the same WHERE clause as the rows. With an actor, the query
+ * runs as that founder so the personal watchlist (FORCE RLS) can be read and filtered.
+ */
+export async function listOpportunities(sql: Sql, input: unknown, actor?: string): Promise<{ rows: OpportunityRow[]; total: number; page: number; filters: ListFilters }> {
   const f = parseOrThrow(listSchema, input);
+  if (f.watch && !actor) throw new ValidationError({ watch: "Sign in to see your watchlist." });
   const pattern = `%${f.q.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
-  const rows = await sql<(OpportunityRow & { total: number })[]>`
-    select c.id as cycle_id, m.name as master_name, c.cycle_label, o.name as organizer, c.status, c.verification, c.priority,
-           c.needs_research, (c.archived_at is not null) as archived,
-           coalesce((select array_agg(cc.category_code order by cc.is_primary desc, cc.category_code) from agi.cycle_category cc where cc.cycle_id = c.id), '{}') as categories,
-           (select min(coalesce(e.event_date::text, to_char(e.starts_at at time zone 'UTC', 'YYYY-MM-DD')))
-              from agi.calendar_event e where e.cycle_id = c.id and e.kind = 'deadline' and e.archived_at is null
-               and coalesce(e.event_date, (e.starts_at at time zone 'UTC')::date) >= current_date) as next_deadline,
-           count(*) over ()::int as total
-      from agi.program_cycle c
-      join agi.opportunity_master m on m.id = c.master_id
-      left join agi.organization o on o.id = m.organizer_id
-     where (${f.archived} or c.archived_at is null) and (not ${f.archived} or c.archived_at is not null)
-       and (${f.q} = '' or m.name ilike ${pattern} or c.cycle_label ilike ${pattern} or o.name ilike ${pattern})
-       and (${f.category}::text is null or exists (select 1 from agi.cycle_category cc where cc.cycle_id = c.id and cc.category_code = ${f.category}))
-       and (${f.status}::text is null or c.status = ${f.status}::agi.cycle_status)
-     order by c.updated_at desc, c.id
-     limit ${PAGE_SIZE} offset ${(f.page - 1) * PAGE_SIZE}`;
+  const run = async (q: Tx | Sql) => {
+    const day = q.unsafe(DEADLINE_DAY);
+    const takesEquity = q`exists (select 1 from agi.financial_term t where t.cycle_id = c.id
+        and (t.mechanism in ('equity', 'safe', 'convertible_note') or coalesce(t.equity_max_pct, t.equity_min_pct, 0) > 0))`;
+    const noEquity = q`(exists (select 1 from agi.financial_term t where t.cycle_id = c.id and t.mechanism in ('none', 'grant'))
+        and not exists (select 1 from agi.financial_term t where t.cycle_id = c.id
+          and (t.mechanism in ('equity', 'safe', 'convertible_note') or coalesce(t.equity_max_pct, t.equity_min_pct, 0) > 0)))`;
+    const upcoming = q`exists (select 1 from agi.calendar_event e where e.cycle_id = c.id and e.kind = 'deadline' and e.archived_at is null and ${day} >= current_date)`;
+    return q<(OpportunityRow & { total: number })[]>`
+      select c.id as cycle_id, m.name as master_name, c.cycle_label, o.name as organizer, c.status, c.verification, c.priority, c.eligibility,
+             c.attendance, c.needs_research, (c.archived_at is not null) as archived,
+             ${actor ? q`exists (select 1 from agi.watchlist_entry w where w.cycle_id = c.id)` : q`false`} as watched,
+             coalesce((select array_agg(cc.category_code order by cc.is_primary desc, cc.category_code) from agi.cycle_category cc where cc.cycle_id = c.id), '{}') as categories,
+             (select min(${day})::text from agi.calendar_event e
+               where e.cycle_id = c.id and e.kind = 'deadline' and e.archived_at is null and ${day} >= current_date) as next_deadline,
+             count(*) over ()::int as total
+        from agi.program_cycle c
+        join agi.opportunity_master m on m.id = c.master_id
+        left join agi.organization o on o.id = m.organizer_id
+       where (${f.archived} or c.archived_at is null) and (not ${f.archived} or c.archived_at is not null)
+         ${f.q ? q`and (m.name ilike ${pattern} or c.cycle_label ilike ${pattern} or o.name ilike ${pattern})` : q``}
+         ${f.category ? q`and exists (select 1 from agi.cycle_category cc where cc.cycle_id = c.id and cc.category_code = ${f.category})` : q``}
+         ${f.status ? q`and c.status = ${f.status}::agi.cycle_status` : q``}
+         ${f.country ? q`and exists (select 1 from agi.cycle_geography g where g.cycle_id = c.id and g.include and g.country_code = ${f.country})` : q``}
+         ${f.stage ? q`and ${f.stage}::agi.funding_stage = any(c.eligible_stages)` : q``}
+         ${f.fundingType ? q`and exists (select 1 from agi.benefit b where b.cycle_id = c.id and b.kind = ${f.fundingType}::agi.benefit_kind)` : q``}
+         ${f.minAmount !== null ? q`and exists (select 1 from agi.benefit b where b.cycle_id = c.id and b.currency = ${f.currency} and coalesce(b.amount_max, b.amount_min) >= ${f.minAmount})` : q``}
+         ${f.equity === "takes_equity" ? q`and ${takesEquity}` : f.equity === "no_equity" ? q`and ${noEquity}` : f.equity === "unknown" ? q`and not ${takesEquity} and not ${noEquity}` : q``}
+         ${f.maxEquity !== null ? q`and (${noEquity} or (exists (select 1 from agi.financial_term t where t.cycle_id = c.id and t.equity_max_pct is not null)
+              and not exists (select 1 from agi.financial_term t where t.cycle_id = c.id and coalesce(t.equity_max_pct, t.equity_min_pct, 101) > ${f.maxEquity})))` : q``}
+         ${f.deadline === "none" ? q`and not ${upcoming}`
+           : f.deadline ? q`and exists (select 1 from agi.calendar_event e where e.cycle_id = c.id and e.kind = 'deadline' and e.archived_at is null
+                and ${day} between current_date and current_date + ${Number(f.deadline)}::int)` : q``}
+         ${f.eligibility ? q`and c.eligibility = ${f.eligibility}::agi.eligibility_state` : q``}
+         ${f.verification ? q`and c.verification = ${f.verification}::agi.verification_state` : q``}
+         ${f.priority ? q`and c.priority = ${f.priority}::agi.priority` : q``}
+         ${f.attendance ? q`and c.attendance = ${f.attendance}::agi.attendance` : q``}
+         ${f.application === "none" ? q`and not exists (select 1 from agi.application a where a.cycle_id = c.id and a.archived_at is null)`
+           : f.application ? q`and exists (select 1 from agi.application a where a.cycle_id = c.id and a.archived_at is null and a.status = ${f.application}::agi.application_status)` : q``}
+         ${f.watch ? q`and exists (select 1 from agi.watchlist_entry w where w.cycle_id = c.id)` : q``}
+       order by c.updated_at desc, c.id
+       limit ${PAGE_SIZE} offset ${(f.page - 1) * PAGE_SIZE}`;
+  };
+  const rows = actor ? await withFounder(sql, actor, run) : await run(sql);
   const total = rows[0]?.total ?? 0;
-  return { rows: rows.map((r) => { const { total: _ignored, ...rest } = r; void _ignored; return rest; }), total, page: f.page };
+  return { rows: rows.map((r) => { const { total: _ignored, ...rest } = r; void _ignored; return rest; }), total, page: f.page, filters: f };
+}
+
+/** Personal watchlist (bookmarks): one founder's entries are invisible to the others (FORCE RLS). */
+export async function setWatched(sql: Sql, actor: string, input: unknown): Promise<void> {
+  const v = parseOrThrow(z.object({ cycleId: uuid, watched: z.preprocess((x) => x === true || x === "true" || x === "1", z.boolean()) }), input);
+  await withFounder(sql, actor, async (tx) => {
+    if (v.watched) {
+      const [c] = await tx`select 1 from agi.program_cycle where id = ${v.cycleId}`;
+      if (!c) throw new NotFoundError();
+      await tx`insert into agi.watchlist_entry (account_id, cycle_id) values (${actor}, ${v.cycleId}) on conflict do nothing`;
+    } else {
+      await tx`delete from agi.watchlist_entry where account_id = ${actor} and cycle_id = ${v.cycleId}`;
+    }
+  });
+}
+
+export async function isWatched(sql: Sql, actor: string, cycleId: string): Promise<boolean> {
+  if (!uuid.safeParse(cycleId).success) return false;
+  return withFounder(sql, actor, async (tx) => (await tx`select 1 from agi.watchlist_entry where cycle_id = ${cycleId}`).length > 0);
+}
+
+/** Manual assessment of one cycle: priority (Adulis relevance), eligibility, verification, targeted stages. No scores. */
+export async function assessOpportunity(sql: Sql, actor: string, input: unknown): Promise<void> {
+  const v = parseOrThrow(z.object({
+    cycleId: uuid,
+    version,
+    priority: z.enum(PRIORITIES),
+    eligibility: z.enum(ELIGIBILITY),
+    verification: z.enum(VERIFICATIONS),
+    eligibleStages: z.array(z.enum(STAGE_TARGETS)).max(STAGE_TARGETS.length).default([]).transform((a) => [...new Set(a)]),
+    needsResearch: z.preprocess((x) => x === true || x === "on" || x === "true", z.boolean()),
+  }), input);
+  await withFounder(sql, actor, async (tx) => {
+    await assertUpdated(await tx`
+      update agi.program_cycle set priority = ${v.priority}, eligibility = ${v.eligibility}, verification = ${v.verification},
+             eligible_stages = ${v.eligibleStages}::agi.funding_stage[], needs_research = ${v.needsResearch}, updated_by = ${actor}
+       where id = ${v.cycleId} and version = ${v.version}`);
+    await recordAudit(tx, { actorType: "account", actorId: actor, action: "opportunity.assessed", targetType: "program_cycle", targetId: v.cycleId, outcome: "success" });
+  });
 }
 
 export async function getOpportunity(sql: Sql, cycleId: string) {

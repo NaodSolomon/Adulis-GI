@@ -17,7 +17,8 @@ export const NAVIGATION: NavGroup[] = [
     label: "Overview",
     items: [
       { href: "/dashboard", label: "Dashboard", available: true },
-      { href: "/watchlist", label: "Watchlist", available: false },
+      { href: "/search", label: "Search", available: true },
+      { href: "/watchlist", label: "Watchlist", available: true },
     ],
   },
   {
@@ -44,7 +45,7 @@ export const NAVIGATION: NavGroup[] = [
   {
     label: "Settings",
     items: [
-      { href: "/settings/profile", label: "Company profile", available: false },
+      { href: "/settings/profile", label: "Company profile", available: true },
       { href: "/settings/account", label: "Account", available: true },
     ],
   },

@@ -40,8 +40,8 @@ async function newCycle(label = "2027 cohort") {
 }
 
 describe("migrations", () => {
-  it("fresh install applies all four migrations and seeds exactly 20 categories", async () => {
-    expect(db.migrationsApplied).toBe(4);
+  it("fresh install applies all five migrations and seeds exactly 20 categories", async () => {
+    expect(db.migrationsApplied).toBe(5);
     const [cats] = await db.runtime<{ n: number }[]>`select count(*)::int n from agi.category`;
     expect(cats!.n).toBe(20);
   });
@@ -68,7 +68,7 @@ describe("migrations", () => {
       const after = await owner<{ n: number }[]>`select (select count(*) from agi.account)::int + (select count(*) from agi.audit_event)::int as n`;
       expect(after[0]!.n).toBe(before[0]!.n);
       expect((await owner<{ n: number }[]>`select count(*)::int n from agi.category`)[0]!.n).toBe(20);
-      expect((await owner<{ n: number }[]>`select count(*)::int n from drizzle.__drizzle_migrations`)[0]!.n).toBe(4);
+      expect((await owner<{ n: number }[]>`select count(*)::int n from drizzle.__drizzle_migrations`)[0]!.n).toBe(5);
     } finally {
       await owner.end();
       await admin.unsafe(`drop database if exists ${name} with (force)`);

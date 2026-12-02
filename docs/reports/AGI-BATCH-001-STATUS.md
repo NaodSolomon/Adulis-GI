@@ -6,10 +6,10 @@ Updated after every completed work order. Read this first when resuming.
 
 | Field | Value |
 |---|---|
-| Phase | AGI-L1-005 complete; next is AGI-L1-006 |
+| Phase | AGI-L1-006 complete; next is AGI-L1-007 |
 | Consolidated draft PR | #3 (head `batch/agi-batch-001`, do not merge) |
 | Remote `main` | `9bdce7a23fa7c924eaff9426c5fbf1a3f0972565` (AGI-L0-003 merged via PR #2) |
-| Latest verified branch | `work/agi-l1-005` (see the commit map below) |
+| Latest verified branch | `work/agi-l1-006` (see the commit map below) |
 | Local Supabase | Running (db, auth, kong, mailpit, storage with private bucket `agi-attachments`); synthetic data only; safe to reset |
 | Tooling | Node 22.19 locally (CI uses Node 26.14.0), pnpm 10.34.9, Docker 29.9.3, Supabase CLI 3.5.0, Playwright 1.65.2 (Chromium + Firefox installed) |
 
@@ -24,8 +24,9 @@ Updated after every completed work order. Read this first when resuming.
 | AGI-L1-002 | `work/agi-l1-002` | `c1c02a5` | `6385ed9` (CI all 5 jobs pass) | PASS: unit 75, db 63, supabase 18, smoke 23, e2e 67 + 1 fixme | Opportunity library; open Firefox defect DEF-L1-002-01 |
 | AGI-L1-003 | `work/agi-l1-003` | `6385ed9` | `483bdec` (CI 46896280268: e2e FAILED, Firefox crash on Linux; other 4 jobs pass) | PASS: unit 83, db 70, supabase 18, smoke 23, e2e 71 + 1 fixme | Investor/organization directories |
 | AGI-L1-004 | `work/agi-l1-004` | `483bdec` | `2ad51e6` (CI 46900304350: all 5 jobs pass) | PASS: unit 91, db 79, supabase 18, smoke 23, e2e 80 (0 skipped) | Startups, funding reports; DEF-L1-002-01 fixed (confirmed on Linux CI) |
-| AGI-L1-005 | `work/agi-l1-005` | `2ad51e6` | see git log | PASS: unit 110, db 89, supabase 22, smoke 23, e2e 88 (0 skipped) | Sources, private attachments (migration 0003), notes, history; D-44, D-45 |
-| AGI-L1-006 … AGI-L1-008 | — | — | — | Not started | |
+| AGI-L1-005 | `work/agi-l1-005` | `2ad51e6` | `9956b67` (CI 46904585990: all 5 jobs pass) | PASS: unit 110, db 89, supabase 22, smoke 23, e2e 88 (0 skipped) | Sources, private attachments (migration 0003), notes, history; D-44, D-45 |
+| AGI-L1-006 | `work/agi-l1-006` | `9956b67` | see git log | PASS: unit 113, db 98, supabase 22, smoke 23, e2e 96 (run 2; run 1 had 1 Firefox crash, DEF-L1-006-01) | Filters, watchlist, assessment, search, company profile; migration 0004; D-46 |
+| AGI-L1-007 … AGI-L1-008 | — | — | — | Not started | |
 
 ## How to run all gates (local)
 
@@ -33,7 +34,7 @@ Updated after every completed work order. Read this first when resuming.
 
 ## Pending defects
 
-DEF-L1-002-01: root-caused in AGI-L1-004. In Firefox (Windows and Linux), a Server Action redirect from a page with axe-core injected crashes the content process. The test reloads after the scan, so Firefox runs the flow everywhere. A manual Firefox check of quick capture is kept for the release gate. No open defects. Accepted: one moderate dev-only esbuild advisory via drizzle-kit (see the AGI-L0-003 integration addendum).
+DEF-L1-002-01: root-caused in AGI-L1-004. In Firefox (Windows and Linux), a Server Action redirect from a page with axe-core injected crashes the content process. The test reloads after the scan, so Firefox runs the flow everywhere. A manual Firefox check of quick capture is kept for the release gate. Open: DEF-L1-006-01 (medium, intermittent): the Playwright Firefox build (Windows) crashed its content process once during an axe scan of `/opportunities` under parallel load; 1 of 2 full runs failed, 20 of 20 isolated runs passed. No retries were added. Accepted: one moderate dev-only esbuild advisory via drizzle-kit (see the AGI-L0-003 integration addendum).
 
 ## Deferred hosted checks
 
@@ -57,17 +58,18 @@ See the [provisioning checklist](../operations/provisioning-checklist.md) (items
 | D-43 | Data-layer pattern | Proposed |
 | D-44 | Attachments (direct-to-storage, server verification, 60 s downloads) | Proposed |
 | D-45 | Notes and change history in the UI | Proposed |
+| D-46 | Search and assessment semantics | Proposed |
 
 ## Remaining authorized orders
 
-AGI-L1-006 to AGI-L1-008.
+AGI-L1-007 to AGI-L1-008.
 
 ## Exact next action
 
-Create `work/agi-l1-006` from `work/agi-l1-005`. Build search and filters across the opportunity library:
-- filters: geography, stage, funding type/amount, equity, deadline window, eligibility, verification, priority, attendance and application status (once applications exist in L1-007, or leave that filter out until then);
-- bookmarks/watchlist on `watchlist_entry` (FORCE RLS, per founder);
-- manual relevance;
-- an editable company profile with immutable `profile_version` history.
+Create `work/agi-l1-007` from `work/agi-l1-006`. Build three areas:
 
-Notes must stay out of shared search results (D-41). Inventory any new routes and enable Watchlist and Company profile in navigation. Then change the unavailable-navigation example in `e2e/shell.spec.ts`: "Calendar" stays unavailable until L1-007. Add DB and e2e tests. After any axe scan that is followed by a Server Action redirect, reload the page (DEF-L1-002-01).
+- **Calendar:** a monthly Gregorian view and an upcoming list. Cover official deadlines, openings, internal deadlines (never shown as official), interview and pitch dates, results and programme start/end. Add urgency indicators and an Africa/Addis_Ababa display, while keeping the original timezone and date precision. Never invent a closing time for a date-only deadline.
+- **Dashboard:** real metrics only: total and open opportunities, eligible, high-priority, upcoming deadlines, needs research, recently added, application activity, and investor/organization/startup counts.
+- **Applications:** use the existing schema (`application`, `application_status_event`, `application_submission`) for status, assignee, internal deadlines, explicit submission records, outcomes and history. Shortlisting is never a submission. No reminders, email, Telegram or external submission.
+
+Then inventory the routes and enable Calendar and Applications. Every navigation item will then be available, so replace the unavailable-navigation e2e check: assert there are no unavailable items, or delete that check only if no unavailable item remains, and record that. Add DB and e2e tests. After any axe scan that is followed by a Server Action redirect, reload the page (DEF-L1-002-01).

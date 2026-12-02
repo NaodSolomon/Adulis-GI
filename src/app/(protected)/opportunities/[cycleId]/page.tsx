@@ -6,11 +6,11 @@ import { ConfirmDialog } from "@/components/ui/dialog";
 import { Notice, StatusBadge } from "@/components/ui/feedback";
 import { Card, DetailList, PageHeader } from "@/components/ui/layout";
 import { label, toneForStatus } from "@/lib/labels";
-import { getOpportunity } from "@/server/data/opportunities";
+import { getOpportunity, isWatched } from "@/server/data/opportunities";
 import { NotesPanel, RevisionHistory } from "@/components/knowledge";
 import { getSql, requireFounderPage } from "@/server/auth/runtime";
-import { archiveAction, removeChildAction } from "../actions";
-import { AddCycleForm, ChildForm } from "../forms";
+import { archiveAction, removeChildAction, setWatchedAction } from "../actions";
+import { AddCycleForm, AssessmentForm, ChildForm } from "../forms";
 
 export const metadata: Metadata = { title: "Opportunity" };
 
@@ -58,6 +58,7 @@ export default async function OpportunityDetailPage({ params, searchParams }: { 
   const { accountId } = await requireFounderPage("full", `/opportunities/${cycleId}`);
   const data = await getOpportunity(getSql()!, cycleId);
   if (!data) notFound();
+  const watched = await isWatched(getSql()!, accountId, cycleId);
   const flags = await searchParams;
   const c = data.cycle;
   const archived = c.archived_at !== null;
@@ -71,6 +72,11 @@ export default async function OpportunityDetailPage({ params, searchParams }: { 
         actions={
           <>
             {!archived && <Link href={`/opportunities/${cycleId}/edit`} className={buttonClass("primary")}>Edit</Link>}
+            <form action={setWatchedAction}>
+              <input type="hidden" name="cycleId" value={cycleId} />
+              <input type="hidden" name="watched" value={String(!watched)} />
+              <button type="submit" className={buttonClass("secondary")} aria-pressed={watched}>{watched ? "Remove from my watchlist" : "Add to my watchlist"}</button>
+            </form>
             <ConfirmDialog
               triggerLabel={archived ? "Restore" : "Archive"}
               title={archived ? "Restore this opportunity?" : "Archive this opportunity?"}
@@ -95,6 +101,11 @@ export default async function OpportunityDetailPage({ params, searchParams }: { 
         <StatusBadge tone={toneForStatus[c.eligibility] ?? "neutral"}>Adulis eligibility: {label(c.eligibility)}</StatusBadge>
         {c.needs_research && <StatusBadge tone="warning">Needs research</StatusBadge>}
       </div>
+
+      <Card title="Assessment">
+        <p className="text-sm">Targets: {(c.eligible_stages as string[]).length ? (c.eligible_stages as string[]).map((x) => label(x)).join(", ") : <span className="text-fg-muted">stages not stated</span>}</p>
+        {!archived && <details><summary className="cursor-pointer text-sm font-medium">Update assessment</summary><div className="mt-3"><AssessmentForm cycle={{ id: cycleId, version: Number(c.version), priority: c.priority, eligibility: c.eligibility, verification: c.verification, needs_research: Boolean(c.needs_research), eligible_stages: c.eligible_stages as string[] }} /></div></details>}
+      </Card>
 
       <div className="grid gap-6 xl:grid-cols-2">
         <Card title="Overview">

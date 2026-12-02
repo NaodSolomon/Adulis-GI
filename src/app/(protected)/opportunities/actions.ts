@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { ConflictError, NotFoundError, ValidationError } from "@/server/data/common";
 import {
-  addChild, addCycle, createOpportunity, quickCapture, removeChild, setArchived, updateOpportunity,
+  addChild, addCycle, assessOpportunity, createOpportunity, quickCapture, removeChild, setArchived, setWatched, updateOpportunity,
 } from "@/server/data/opportunities";
 import { getSql, isSameOrigin, requireFounderPage } from "@/server/auth/runtime";
 
@@ -139,4 +139,24 @@ export async function removeChildAction(form: FormData): Promise<void> {
   const cycleId = String(form.get("cycleId") ?? "");
   await removeChild(g.sql, g.accountId, kind, { cycleId, id: form.get("id") });
   revalidatePath(`/opportunities/${cycleId}`);
+}
+
+export async function assessOpportunityAction(_prev: ActionState, form: FormData): Promise<ActionState> {
+  const g = await guard();
+  if ("fail" in g) return g.fail;
+  try {
+    await assessOpportunity(g.sql, g.accountId, { ...formValues(form), eligibleStages: form.getAll("eligibleStages").filter((v) => typeof v === "string") });
+  } catch (e) {
+    return failure(e, form);
+  }
+  revalidatePath(`/opportunities/${String(form.get("cycleId"))}`);
+  return { ok: "Assessment saved." };
+}
+
+export async function setWatchedAction(form: FormData): Promise<void> {
+  const g = await guard();
+  if ("fail" in g) throw new Error(g.fail.error);
+  await setWatched(g.sql, g.accountId, formValues(form));
+  revalidatePath(`/opportunities/${String(form.get("cycleId"))}`);
+  revalidatePath("/watchlist");
 }

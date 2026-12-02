@@ -5,7 +5,7 @@ import { Notice } from "@/components/ui/feedback";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { options } from "@/lib/labels";
 import {
-  addChildAction, addCycleAction, createOpportunityAction, quickCaptureAction, updateOpportunityAction, type ActionState,
+  addChildAction, addCycleAction, assessOpportunityAction, createOpportunityAction, quickCaptureAction, updateOpportunityAction, type ActionState,
 } from "./actions";
 
 const initial: ActionState = {};
@@ -231,6 +231,34 @@ export function ChildForm({ cycleId, kind }: { cycleId: string; kind: "benefit" 
       )}
       <Feedback state={state} />
       <SubmitButton variant="secondary">Add</SubmitButton>
+    </form>
+  );
+}
+
+const STAGE_TARGETS = ["idea", "pre_seed", "seed", "series_a", "series_b", "series_c_plus", "growth"];
+
+/** Manual assessment: priority (relevance to Adulis), eligibility, verification and targeted stages. No automated score. */
+export function AssessmentForm({ cycle }: { cycle: { id: string; version: number; priority: string; eligibility: string; verification: string; needs_research: boolean; eligible_stages: string[] } }) {
+  const [state, action] = useActionState(assessOpportunityAction, initial);
+  return (
+    <form action={action} className="flex flex-col gap-3" aria-label="Assessment">
+      <input type="hidden" name="cycleId" value={cycle.id} />
+      <input type="hidden" name="version" value={cycle.version} />
+      <div className="grid gap-3 sm:grid-cols-3">
+        <SelectField label="Priority for Adulis" name="priority" defaultValue={cycle.priority} options={options(PRIORITY)} />
+        <SelectField label="Eligibility" name="eligibility" defaultValue={cycle.eligibility} options={options(ELIGIBILITY)} />
+        <SelectField label="Verification" name="verification" defaultValue={cycle.verification} options={options(VERIFICATION)} />
+      </div>
+      <fieldset className="flex flex-col gap-2">
+        <legend className="text-sm font-medium text-fg">Startup stages this cycle targets</legend>
+        <p className="text-xs text-fg-muted">Leave all unchecked if the call doesn&apos;t say.</p>
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+          {STAGE_TARGETS.map((s) => <CheckboxField key={s} label={options([s])[0]!.label} name="eligibleStages" value={s} defaultChecked={cycle.eligible_stages.includes(s)} />)}
+        </div>
+      </fieldset>
+      <CheckboxField label="Needs further research" name="needsResearch" defaultChecked={cycle.needs_research} />
+      <Feedback state={state} />
+      <div><SubmitButton variant="secondary">Save assessment</SubmitButton></div>
     </form>
   );
 }

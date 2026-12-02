@@ -1,0 +1,134 @@
+{
+  "generated_at": "2026-12-02T10:53:24.539Z",
+  "node": "v22.19.0",
+  "passed": 10,
+  "failed": 0,
+  "results": [
+    {
+      "id": "P1",
+      "name": "Drizzle migration applies to fresh PostgreSQL and re-run is a no-op",
+      "pass": true,
+      "detail": "8 tables, 1 migration row"
+    },
+    {
+      "id": "P2",
+      "name": "Runtime role can append audit but cannot alter it, drop, create or read migration state",
+      "pass": true,
+      "detail": "{\"update_audit\":\"42501\",\"delete_audit\":\"42501\",\"drop_table\":\"42501\",\"create_table\":\"42501\",\"read_migrations\":\"42501\"}"
+    },
+    {
+      "id": "P3",
+      "name": "10 concurrent seat reservations: exactly 3 succeed; a later 4th is rejected",
+      "pass": true,
+      "detail": "3 succeeded concurrently; later attempt rows=0"
+    },
+    {
+      "id": "P3b",
+      "name": "Expired pending seat is reclaimed before counting",
+      "pass": true,
+      "detail": "seat 2"
+    },
+    {
+      "id": "P4",
+      "name": "Invitation: 48 h expiry, single use under 8 concurrent redemptions, expired and unknown tokens rejected",
+      "pass": true,
+      "detail": "ttl=172800s, concurrent successes=1"
+    },
+    {
+      "id": "P5",
+      "name": "Seeded 1,000 masters, 2,000 cycles, 10,000 evidence, 2,000 directory, 3,000 notes, 20,001+ audit rows",
+      "pass": true,
+      "detail": "database 29.57 MiB"
+    },
+    {
+      "id": "P6",
+      "name": "Warm local list/search p95 under the proposed 2 s target",
+      "pass": true,
+      "detail": "list p95 0.5 ms, search p95 0.62 ms (local only)"
+    },
+    {
+      "id": "P7a",
+      "name": "Backup dumps with a read-only role and is encrypted; tampering and wrong key are detected",
+      "pass": true,
+      "detail": "2.16 MiB dump in 541 ms"
+    },
+    {
+      "id": "P7c",
+      "name": "age public-key encryption: only the matching private identity decrypts; content hash round-trips",
+      "pass": true,
+      "detail": "2264871 bytes ciphertext"
+    },
+    {
+      "id": "P7b",
+      "name": "Decrypted restore into a clean database matches every table (row count + content hash) and keeps grants",
+      "pass": true,
+      "detail": "restore 835 ms; mismatched tables: 0"
+    }
+  ],
+  "metrics": {
+    "server_version": "18.1",
+    "seed_ms": 887,
+    "tables": [
+      {
+        "table": "evidence",
+        "rows": 10000,
+        "bytes": 12312576
+      },
+      {
+        "table": "audit_event",
+        "rows": 20001,
+        "bytes": 4177920
+      },
+      {
+        "table": "directory_entity",
+        "rows": 2000,
+        "bytes": 2138112
+      },
+      {
+        "table": "note",
+        "rows": 3000,
+        "bytes": 1564672
+      },
+      {
+        "table": "program_cycle",
+        "rows": 2000,
+        "bytes": 1130496
+      },
+      {
+        "table": "opportunity_master",
+        "rows": 1000,
+        "bytes": 884736
+      },
+      {
+        "table": "invitation",
+        "rows": 14,
+        "bytes": 81920
+      },
+      {
+        "table": "seat_reservation",
+        "rows": 3,
+        "bytes": 73728
+      }
+    ],
+    "database_bytes": 31007247,
+    "database_mib": 29.57,
+    "list_query": {
+      "p50_ms": 0.39,
+      "p95_ms": 0.5
+    },
+    "search_query": {
+      "p50_ms": 0.47,
+      "p95_ms": 0.62
+    },
+    "backup_ms": 541,
+    "restore_ms": 835,
+    "backup_manifest": {
+      "format": "pg_dump custom + AES-256-GCM",
+      "plaintext_bytes": 2264127,
+      "ciphertext_bytes": 2264161,
+      "plaintext_sha256": "6c5dd528728dcf163d5329cedb952be643f93d84c6dca57d0bee7194d436f55c",
+      "ciphertext_sha256": "3d89639012abab3104c3c640dbad0dcc6f5e50f8e8a56d279e58cdd6a6dd3201",
+      "server_version": "18.1"
+    }
+  }
+}

@@ -99,5 +99,18 @@ AGI-L0-001 creates **no database, schema, migration or business table.** The S01
 | K02, K03, K11 | D-05, D-06, D-01 approved (D-01 conditional on Node 26 verification) | Resolved |
 | K09 | Authentication defaults approved (D-15): 48-hour single-use invitations, 30-minute idle timeout, 12-hour maximum session, TOTP MFA mandatory before Level 1 launch | Resolved. Provider fit assessed in AGI-L0-002 |
 | K10 | Repository stays public (D-13). First push authorized. Later orders integrate via work-order branch, PR and passing CI | Resolved |
-| K06 | Founder asked AGI-L0-002 to design a lightweight backup-only scheduler for Level 1 (not the general job queue) | Addressed in AGI-L0-002 |
+| K06 | Founder asked AGI-L0-002 to design a lightweight backup-only scheduler for Level 1 (not the general job queue) | **Proposed resolution D-20**: GitHub Actions daily encrypted backup to B2, best-effort schedule with detection (founder decision F-4) |
 | K05, K07 | Unchanged | Still open |
+
+## 10. AGI-L0-002 findings affecting Levels 0–1 (2 December 2026)
+
+| Item | Finding | Status |
+|---|---|---|
+| K08 auth email | No terms-compliant free commercial domain exists. Without a domain, a dedicated Gmail account with SMTP app password is the only deliverable $0 option | Founder decision F-1 |
+| Session limits | Supabase Free lacks native idle/absolute session timeouts, so D-15 is met by an app-owned session-activity table (D-19) | Proposed |
+| Invitations | Provider links shouldn't exceed 24 h, so 48 h single-use invitations are app-owned (D-19) | Proposed |
+| C23 file revocation | Serverless request/response limits favour direct-to-storage uploads and ≤60 s signed downloads with documented residual exposure | Founder decision F-5 |
+| Public CI logs | GitHub Actions logs and artifacts in this public repository are readable by any signed-in GitHub user. Backups must never be artifacts and logs must stay data-free | Binding constraint (D-13, D-20) |
+| Capacity | Synthetic 1,000-master dataset = 21.3 MiB of tables; launch estimate 65–90 MiB vs 500 MB (Supabase) | Measured locally |
+
+Details: [infrastructure feasibility](../operations/infrastructure-feasibility.md), [provider register](../operations/provider-register-L0-002.md).

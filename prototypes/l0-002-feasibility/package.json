@@ -1,0 +1,18 @@
+{
+  "name": "agi-l0-002-feasibility-prototype",
+  "private": true,
+  "description": "THROWAWAY AGI-L0-002 feasibility prototype. Synthetic data only. Not production code.",
+  "license": "UNLICENSED",
+  "type": "module",
+  "packageManager": "pnpm@10.34.9",
+  "scripts": {
+    "generate": "drizzle-kit generate --config drizzle.config.mjs",
+    "prove": "node run.mjs"
+  },
+  "dependencies": {
+    "age-encryption": "0.3.1",
+    "drizzle-kit": "0.31.11",
+    "drizzle-orm": "0.45.4",
+    "postgres": "4.2.0"
+  }
+}

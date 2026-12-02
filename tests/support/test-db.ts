@@ -11,6 +11,8 @@ export interface TestDb {
   owner: Sql; // migration/owner role (operator)
   runtime: Sql; // least-privilege web runtime role
   runtimeUrl: string;
+  ownerUrl: string;
+  adminUrl: string;
   migrationsApplied: number;
   newRuntimeClient(): Sql;
   drop(): Promise<void>;
@@ -61,6 +63,8 @@ export async function createTestDb(): Promise<TestDb> {
     owner,
     runtime,
     runtimeUrl: runtimeUrl.toString(),
+    ownerUrl: ownerUrl.toString(),
+    adminUrl: base.toString(),
     migrationsApplied: row?.n ?? 0,
     newRuntimeClient,
     async drop() {

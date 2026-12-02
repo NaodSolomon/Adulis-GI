@@ -56,3 +56,11 @@ Browser ──HTTP──► Next.js 16 (local `next dev` / `next start`)
 - No deployment until AGI-L0-005 (foundation release gate) and founder authorization.
 - A green local test run is not production readiness. The infrastructure remains **documented-only**, not production-verified.
 - Production with missing or invalid configuration fails closed: protected routes return "service unavailable" (smoke-tested).
+
+## 6. Local environment isolation (finding from AGI-L0-005)
+
+- The Supabase CLI publishes the local database (`54322`), API (`54321`) and Mailpit (`54324`) on **all interfaces**. There is no CLI option to bind them to 127.0.0.1.
+- The local database uses well-known development credentials.
+- On this workstation, the Windows network profile was **Public**, and an inbound **allow** rule "Docker Desktop Backend" existed for that profile. Other devices on the same network may therefore be able to reach the local stack.
+- **Policy:** the local stack only ever holds synthetic data.
+- **Founder actions:** restrict that firewall rule, or stop the stack (`pnpm supabase:stop`) on untrusted networks.

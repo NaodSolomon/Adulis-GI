@@ -1,0 +1,12 @@
+# Single-package repository; this file only holds pnpm settings.
+
+# Explicit, reviewed exception (AGI-L0-001 decision D-03): ESLint 9 is out of
+# upstream support, so ESLint 10 is used. These three plugins (pulled in by
+# eslint-config-next 16.4.6) have not yet widened their peer range to ESLint 10.
+# Their rules were probe-tested under ESLint 10 and fire correctly. Remove this
+# block once the plugins declare ESLint 10 support.
+peerDependencyRules:
+  allowedVersions:
+    eslint-plugin-react>eslint: "10"
+    eslint-plugin-import>eslint: "10"
+    eslint-plugin-jsx-a11y>eslint: "10"

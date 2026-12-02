@@ -1,0 +1,24 @@
+# Engineering decision log
+
+This log tracks implementation-level decisions made during authorized work orders. It complements the founder-level [ADR register](ADR-register.md), which stays unchanged. Status values:
+
+- **Proposed:** made provisionally so work could proceed; reversible; awaiting founder approval.
+- **Approved:** the founder explicitly accepted it (record who approved and when).
+- **Superseded:** replaced by a later entry.
+
+A decision here never overrides an explicit founder decision or the security obligations in AGI-16.
+
+| ID | Date | Work order | Decision | Rationale and evidence | Alternatives | Status |
+|---|---|---|---|---|---|---|
+| D-01 | 2026-12-02 | AGI-L0-001 | Pin **Node.js 26.14.0** (Active LTS "Lithium") in `.nvmrc` for development and CI; `engines.node >=22.12.0` | nodejs.org release schedule: v26 LTS since 2026-10-28, maintained to 2029-04-30; v24 is maintenance LTS until 2028-04-30; v22 ends 2027-04-30, before the likely Level 1 launch. Vitest 5 requires ^22.12, ^24 or >=26. **Local verification ran on Node 22.19.0; Node 26 is not yet verified** (see report §14) | Node 24 (longer provider support history, maintenance-only now) | Proposed |
+| D-02 | 2026-12-02 | AGI-L0-001 | Pin **pnpm 10.34.9** via `packageManager` | pnpm 12.25.1 is the newest, but pnpm 10's built-in version switching failed on this Windows workstation (pnpm 12's native-binary shim was not installed). 10.34.9 is the latest release on the maintained 10.x line (2026-10-25) | pnpm 12 after the founder upgrades globally; pnpm 11 | Proposed |
+| D-03 | 2026-12-02 | AGI-L0-001 | Use **ESLint 10.16.0** with an explicit, scoped peer-range exception for `eslint-plugin-react`, `eslint-plugin-import` and `eslint-plugin-jsx-a11y` | ESLint 9.39.5 is marked "no longer supported" on npm. eslint-config-next 16.4.6 declares `eslint >=9`. The three plugins still declare peer ranges ending at ESLint 9. Probes confirmed React, hooks, jsx-a11y, import, Next and typescript-eslint rules all fire under ESLint 10. The exception lives in `pnpm-workspace.yaml` | ESLint 9.39.5 (meets every peer range, but out of upstream support) | Proposed |
+| D-04 | 2026-12-02 | AGI-L0-001 | Use **TypeScript 6.0.3**, not 7.0.2 | typescript-eslint 8.74.0 (used by eslint-config-next) declares `typescript >=4.8.4 <6.1.0`. TS 7 is a documented incompatibility | TS 7 once typescript-eslint supports it | Proposed |
+| D-05 | 2026-12-02 | AGI-L0-001 | **Single-package** Next.js app (`src/app`) instead of the AGI-15 `apps/*` + `packages/*` workspace | Nothing to separate yet. AGI-15 §4 allows physical folders to start together. Convert when the worker arrives (L2-003) or module boundaries need tooling enforcement | Create the full workspace now (empty packages = speculative structure) | Proposed |
+| D-06 | 2026-12-02 | AGI-L0-001 | **Vitest unit tests + HTTP smoke script** now; Playwright deferred to L0-004 | L0-001 has no interactive UI. L0-004 requires keyboard/mobile/accessibility browser tests | Add Playwright now | Proposed |
+| D-07 | 2026-12-02 | AGI-L0-001 | **Baseline security headers** in `next.config.ts` (nosniff, no-referrer, frame denial, restrictive non-script CSP, Permissions-Policy, noindex) and `X-Powered-By` removed. Full script CSP with nonces and HSTS deferred to L0-004/L0-005 | A nonce-based CSP needs dynamic rendering/proxy work that belongs to the shell. HSTS only makes sense on production TLS | Full CSP now | Proposed |
+| D-08 | 2026-12-02 | AGI-L0-001 | **Next.js telemetry disabled** (`NEXT_TELEMETRY_DISABLED=1` in CI, `.env.example` and documentation) | Privacy default. Avoids sending build metadata to a third party | Leave default telemetry on | Proposed |
+| D-09 | 2026-12-02 | AGI-L0-001 | **Unborn-repository bootstrap:** local commits on `main` (supplied package first, unchanged), no push, no PR | Repository is public and empty; AGI-21 requires private verification and separate first-push approval | Work branch off an unborn main (no base to branch from) | Proposed |
+| D-10 | 2026-12-02 | AGI-L0-001 | **CI:** GitHub-hosted `ubuntu-latest`, `contents: read` only, credentials not persisted, actions pinned to full SHAs, no secrets, no deploy; includes `pnpm audit --audit-level high` | Least privilege (AGI-16), supply-chain pinning. Audit can begin failing when new advisories are published; that's intended | Separate scheduled audit job | Proposed |
+| D-11 | 2026-12-02 | AGI-L0-001 | **Tailwind CSS 4** (CSS-first config); no component library yet | AGI-15 proposes accessible headless components. Select them with the shell (L0-004) | Pick a component library now | Proposed |
+| D-12 | 2026-12-02 | AGI-L0-001 | **`.gitattributes` forces LF** for text files | System Git has `core.autocrlf=true`. Forcing LF keeps the bytes behind `SPECIFICATION_SHA256SUMS.txt` stable on every checkout | Rely on per-machine configuration | Proposed |

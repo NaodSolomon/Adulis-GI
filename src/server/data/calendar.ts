@@ -22,7 +22,7 @@ export interface CalendarItem {
 const ADDIS_DATE = "(e.starts_at at time zone 'Africa/Addis_Ababa')::date";
 
 /** Events whose (Addis) day falls between `start` and `end` inclusive, plus internal application deadlines. */
-async function dated(sql: Sql, start: string, end: string): Promise<CalendarItem[]> {
+async function dated(sql: Sql, start: string, end: string, limit?: number): Promise<CalendarItem[]> {
   return sql<CalendarItem[]>`
     select e.id, e.kind::text, e.title, e.date_precision::text as precision,
            coalesce(e.event_date, ${sql.unsafe(ADDIS_DATE)})::text as date, e.starts_at, e.source_timezone, e.is_official as official,
@@ -40,7 +40,8 @@ async function dated(sql: Sql, start: string, end: string): Promise<CalendarItem
       from agi.application a join agi.program_cycle c on c.id = a.cycle_id join agi.opportunity_master m on m.id = c.master_id
      where a.archived_at is null and c.archived_at is null and a.status not in ('rejected', 'withdrawn', 'declined')
        and a.internal_deadline between ${start}::date and ${end}::date
-     order by date, starts_at nulls first, programme`;
+     order by date, starts_at nulls first, programme
+     ${limit ? sql`limit ${limit}` : sql``}`;
 }
 
 export async function monthItems(sql: Sql, ym: YearMonth): Promise<{ dated: CalendarItem[]; undated: CalendarItem[] }> {
@@ -63,8 +64,8 @@ export async function monthItems(sql: Sql, ym: YearMonth): Promise<{ dated: Cale
   return { dated: d, undated };
 }
 
-/** Upcoming dated items from `today` for `days` days (Addis Ababa civil dates). */
-export async function upcomingItems(sql: Sql, today: string, days: number): Promise<CalendarItem[]> {
+/** The first `limit` upcoming dated items from `today` within `days` days (Addis Ababa civil dates). */
+export async function upcomingItems(sql: Sql, today: string, days: number, limit = 25): Promise<CalendarItem[]> {
   const end = new Date(Date.parse(`${today}T00:00:00Z`) + days * 864e5).toISOString().slice(0, 10);
-  return dated(sql, today, end);
+  return dated(sql, today, end, limit);
 }

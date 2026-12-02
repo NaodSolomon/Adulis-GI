@@ -3,6 +3,7 @@ import { spawn } from "node:child_process";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { createFounderSession } from "../tests/support/founder-session";
 import { localSupabase } from "../tests/support/local-supabase";
+import { seedSynthetic } from "../tests/support/synthetic-seed";
 import { createTestDb } from "../tests/support/test-db";
 
 const PORT = 3201;
@@ -44,10 +45,14 @@ export default async function globalSetup() {
   }
   const run = Date.now().toString(36);
   mkdirSync("e2e/.auth", { recursive: true });
+  const accounts: string[] = [];
   for (const browser of ["chromium", "firefox"]) {
     const founder = await createFounderSession(env, db.runtime, { email: `agi-e2e-${browser}-${run}@example.test`, appOrigin: ORIGIN });
     writeFileSync(`e2e/.auth/${browser}.json`, JSON.stringify(storageState(founder.cookies)));
+    accounts.push(founder.accountId);
   }
+  // Opt-in synthetic dataset (screenshots for reports). Never set for the normal browser suite.
+  if (process.env.AGI_SEED_SYNTHETIC === "1") await seedSynthetic(db.owner, accounts, { masters: 120 });
   writeFileSync("e2e/.auth/state.json", JSON.stringify({ pid: server.pid, dbName: db.name, adminUrl: process.env.TEST_DATABASE_ADMIN_URL, run }));
   // Keep the server alive after setup returns; teardown stops it and drops the database.
   server.unref();

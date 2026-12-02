@@ -18,6 +18,10 @@ export class FakeStore implements ObjectStore {
   async remove(key: string) {
     this.objects.delete(key);
   }
+  async upload(key: string, bytes: Uint8Array) {
+    if (this.objects.has(key)) throw new Error("exists");
+    this.objects.set(key, bytes);
+  }
   async createDownloadUrl(key: string, fileName: string, seconds: number) {
     this.downloads.push({ key, fileName, seconds });
     return `https://storage.example.invalid/download/${key}?expires=${seconds}`;

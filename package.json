@@ -16,6 +16,7 @@
     "typecheck": "next typegen && tsc --noEmit",
     "test": "vitest run --project unit",
     "test:db": "vitest run --project db",
+    "test:rc": "vitest run --project rc",
     "test:supabase": "vitest run --project supabase",
     "smoke": "node scripts/smoke.mjs",
     "db:generate": "drizzle-kit generate",

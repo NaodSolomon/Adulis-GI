@@ -12,6 +12,8 @@ export interface ObjectStore {
   remove(key: string): Promise<void>;
   /** A download URL that expires after `seconds` and forces a download with the given file name. */
   createDownloadUrl(key: string, fileName: string, seconds: number): Promise<string>;
+  /** Server-side write without overwrite, used only to restore objects from a verified backup. */
+  upload(key: string, bytes: Uint8Array, contentType: string): Promise<void>;
 }
 
 export function supabaseObjectStore(opts: { url: string; secretKey: string }): ObjectStore {
@@ -36,6 +38,10 @@ export function supabaseObjectStore(opts: { url: string; secretKey: string }): O
       const { data, error } = await bucket().createSignedUrl(key, seconds, { download: fileName });
       if (error || !data) throw new Error("storage: could not create download URL");
       return data.signedUrl;
+    },
+    async upload(key, bytes, contentType) {
+      const { error } = await bucket().upload(key, bytes, { contentType, upsert: false });
+      if (error) throw new Error("storage: could not upload object");
     },
   };
 }

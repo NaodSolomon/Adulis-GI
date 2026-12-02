@@ -11,6 +11,7 @@ import { monthItems, upcomingItems, type CalendarItem } from "@/server/data/cale
 import { getSql, requireFounderPage } from "@/server/auth/runtime";
 
 export const metadata: Metadata = { title: "Calendar" };
+const CELL = 3; // entries shown per day cell; the full month list sits below the grid
 
 const KIND_TONE: Record<string, "danger" | "warning" | "info" | "success" | "neutral"> = {
   deadline: "danger", internal_deadline: "warning", opening: "success", interview: "info", pitch: "info", result: "neutral", program_start: "neutral", program_end: "neutral", other: "neutral",
@@ -43,13 +44,25 @@ function Item({ e, compact = false }: { e: CalendarItem; compact?: boolean }) {
   );
 }
 
+function MonthList({ days, byDay, today }: { days: string[]; byDay: Map<string, CalendarItem[]>; today: string }) {
+  if (days.length === 0) return <p className="text-fg-muted">Nothing dated this month.</p>;
+  return (
+    <ul className="flex flex-col gap-3">{days.map((d) => (
+      <li key={d}><h3 className="text-sm font-semibold">{d}{d === today ? " (today)" : ""}</h3>
+        <ul className="mt-1 flex flex-col gap-2">{byDay.get(d)!.map((e) => <li key={`${e.kind}-${e.id}`}><Item e={e} /></li>)}</ul>
+      </li>
+    ))}</ul>
+  );
+}
+
 export default async function CalendarPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   await requireFounderPage("full", "/calendar");
   const raw = (await searchParams).month;
   const today = todayIn(DISPLAY_ZONE);
   const ym = parseYearMonth(Array.isArray(raw) ? raw[0] : raw, today);
   const sql = getSql()!;
-  const [{ dated, undated }, upcoming] = await Promise.all([monthItems(sql, ym), upcomingItems(sql, today, 60)]);
+  const UPCOMING = 25;
+  const [{ dated, undated }, upcoming] = await Promise.all([monthItems(sql, ym), upcomingItems(sql, today, 60, UPCOMING)]);
   const byDay = new Map<string, CalendarItem[]>();
   for (const e of dated) byDay.set(e.date!, [...(byDay.get(e.date!) ?? []), e]);
   const days = [...byDay.keys()].sort();
@@ -77,22 +90,19 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
                   <td key={d ?? `pad-${w}-${i}`} className={`h-24 border border-line p-1 align-top ${d === today ? "bg-accent-soft" : ""}`}>
                     {d && <>
                       <span className="text-xs font-medium" aria-label={d === today ? `${d}, today` : d}>{Number(d.slice(8))}</span>
-                      <ul className="mt-1 flex flex-col gap-1">{(byDay.get(d) ?? []).map((e) => <li key={`${e.kind}-${e.id}`}><Item e={e} compact /></li>)}</ul>
+                      <ul className="mt-1 flex flex-col gap-1">{(byDay.get(d) ?? []).slice(0, CELL).map((e) => <li key={`${e.kind}-${e.id}`}><Item e={e} compact /></li>)}</ul>
+                      {(byDay.get(d)?.length ?? 0) > CELL && <span className="text-xs text-fg-muted">+{byDay.get(d)!.length - CELL} more (see the list below)</span>}
                     </>}
                   </td>
                 ))}</tr>
               ))}
             </tbody>
           </table>
-          <div className="md:hidden">
-            {days.length === 0 ? <p className="text-fg-muted">Nothing dated this month.</p> : (
-              <ul className="flex flex-col gap-3">{days.map((d) => (
-                <li key={d}><h3 className="text-sm font-semibold">{d}{d === today ? " (today)" : ""}</h3>
-                  <ul className="mt-1 flex flex-col gap-2">{byDay.get(d)!.map((e) => <li key={`${e.kind}-${e.id}`}><Item e={e} /></li>)}</ul>
-                </li>
-              ))}</ul>
-            )}
-          </div>
+          <div className="md:hidden"><MonthList days={days} byDay={byDay} today={today} /></div>
+          <details className="hidden rounded-lg border border-line bg-surface p-4 md:block">
+            <summary className="cursor-pointer font-semibold">All dated items this month ({dated.length})</summary>
+            <div className="mt-3"><MonthList days={days} byDay={byDay} today={today} /></div>
+          </details>
           <Card title="This period, day not known">
             {undated.length === 0 ? <p className="text-fg-muted">No month- or year-only dates for this period.</p> : (
               <ul className="flex flex-col gap-2">{undated.map((e) => <li key={e.id}><Item e={e} /></li>)}</ul>
@@ -101,6 +111,7 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
         </section>
         <aside>
           <Card title="Upcoming (next 60 days)">
+            {upcoming.length === UPCOMING && <p className="text-xs text-fg-muted">Showing the first {UPCOMING} dated items; use the month view for the rest.</p>}
             {upcoming.length === 0 ? <p className="text-fg-muted">Nothing dated in the next 60 days.</p> : (
               <ol className="flex flex-col gap-3">{upcoming.map((e) => {
                 const u = urgency(daysUntil(e.date!, today));

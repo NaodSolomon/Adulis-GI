@@ -197,8 +197,8 @@ export default async function OpportunityDetailPage({ params, searchParams }: { 
         </Card>
       </div>
       <NotesPanel accountId={accountId} target="opportunity" targetId={cycleId} returnPath={`/opportunities/${cycleId}`} readOnly={archived} />
-      <RevisionHistory entity="program_cycle" id={cycleId} />
-      <RevisionHistory entity="opportunity_master" id={String(c.master_id)} />
+      <RevisionHistory entity="program_cycle" id={cycleId} title="Change history: this cycle" />
+      <RevisionHistory entity="opportunity_master" id={String(c.master_id)} title="Change history: programme" />
     </>
   );
 }

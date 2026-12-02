@@ -50,11 +50,11 @@ const show = (v: unknown) => {
   return s.length > 80 ? `${s.slice(0, 80)}…` : s;
 };
 
-export async function RevisionHistory({ entity, id }: { entity: HistoryEntity; id: string }) {
+export async function RevisionHistory({ entity, id, title = "Change history" }: { entity: HistoryEntity; id: string; title?: string }) {
   const entries = await recordHistory(getSql()!, entity, id);
   return (
     <details className="rounded-lg border border-line bg-surface p-4">
-      <summary className="cursor-pointer font-semibold">Change history ({entries.length})</summary>
+      <summary className="cursor-pointer font-semibold">{title} ({entries.length})</summary>
       {entries.length === 0 ? <p className="mt-2 text-fg-muted">No recorded changes.</p> : (
         <ol className="mt-3 flex flex-col gap-2 text-sm">{entries.map((e) => (
           <li key={e.version}>

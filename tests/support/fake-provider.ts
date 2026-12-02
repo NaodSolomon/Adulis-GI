@@ -12,10 +12,14 @@ export class FakeProviderAdmin implements ProviderAdmin {
   sent: string[] = [];
   bans: string[] = [];
 
-  async upsertFounderUser(email: string, password: string) {
+  async upsertFounderUser(email: string, password: string, canReuse: (subject: string) => Promise<boolean>) {
     if (this.failUpsert) throw new Error("simulated provider outage");
     const existing = this.users.get(email);
     if (existing) {
+      if (!(await canReuse(existing.subject))) {
+        const { ProviderConflictError } = await import("@/server/auth/ports");
+        throw new ProviderConflictError();
+      }
       existing.password = password;
       existing.banned = false;
       return { subject: existing.subject };
@@ -28,6 +32,11 @@ export class FakeProviderAdmin implements ProviderAdmin {
   async sendEmailVerification(email: string) {
     if (this.failSend) throw new Error("simulated mail failure");
     this.sent.push(email);
+  }
+
+  resets: string[] = [];
+  async sendPasswordReset(email: string) {
+    this.resets.push(email);
   }
 
   async banUser(subject: string) {

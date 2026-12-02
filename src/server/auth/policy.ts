@@ -21,6 +21,7 @@ export interface VerifiedIdentity {
 
 export interface MembershipRecord {
   accountId: string;
+  email: string;
   status: "active" | "revoked";
   hasActiveSeat: boolean;
 }
@@ -67,6 +68,8 @@ export function decideAccess({ configured, identity, membership, session, now, r
   if (!membership) return { kind: "deny", reason: "not_member" };
   if (membership.status === "revoked") return { kind: "deny", reason: "revoked" };
   if (membership.status !== "active" || !membership.hasActiveSeat) return { kind: "deny", reason: "not_member" };
+  // A provider-side email change detaches the identity from the invited membership until an operator reconciles it.
+  if ((identity.email ?? "").toLowerCase() !== membership.email) return { kind: "deny", reason: "not_member" };
   if (!identity.emailVerified) return { kind: "deny", reason: "email_unverified" };
 
   if (session) {

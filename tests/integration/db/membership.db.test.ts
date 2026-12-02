@@ -193,8 +193,10 @@ describe("invitations and seats", () => {
     // Force a conflict: a second invitation whose provider user resolves to an already-bound subject.
     const e = email();
     const inv = await createInvitation(db.runtime, { email: e, issuer: { kind: "operator" } });
-    admin.users.set(e, { subject: existing.subject, password: PW, banned: false });
-    expect(await redeemInvitation(db.runtime, admin, { token: inv.token, password: PW })).toEqual({ ok: false, reason: "conflict" });
+    admin.users.set(e, { subject: existing.subject, password: "Original-Password-1", banned: false });
+    expect(await redeemInvitation(db.runtime, admin, { token: inv.token, password: "Attacker-Chosen-1" })).toEqual({ ok: false, reason: "conflict" });
+    // The live member's provider credentials were never touched (guard runs before any provider write).
+    expect(admin.users.get(e)!.password).toBe("Original-Password-1");
     const [row] = await db.owner<{ accepted_at: Date | null; claim_id: string | null }[]>`select accepted_at, claim_id from agi.invitation where id = ${inv.invitationId}`;
     expect(row).toEqual({ accepted_at: null, claim_id: null });
     expect(await seatStates()).toEqual(["active", "reserved", "available"]);
@@ -220,6 +222,20 @@ describe("invitations and seats", () => {
     await db.owner`update agi.invitation set created_at = now() - interval '49 hours', expires_at = now() - interval '1 hour' where id = ${fresh.invitationId}`;
     await cleanupMembership(db.runtime, new FakeProviderAdmin());
     expect(await seatStates()).toEqual(["reserved", "available", "reserved"]);
+  });
+
+  it("rejects completion when the invitation expired while its claim was in flight", async () => {
+    const inv = await createInvitation(db.runtime, { email: email(), issuer: { kind: "operator" } });
+    const admin = new FakeProviderAdmin();
+    const slow = Object.assign(Object.create(admin), {
+      upsertFounderUser: async (e: string, p: string, c: (s: string) => Promise<boolean>) => {
+        const r = await admin.upsertFounderUser(e, p, c);
+        await db.owner`update agi.invitation set created_at = now() - interval '49 hours', expires_at = now() - interval '61 minutes' where id = ${inv.invitationId}`;
+        return r;
+      },
+    });
+    expect(await redeemInvitation(db.runtime, slow, { token: inv.token, password: PW })).toEqual({ ok: false, reason: "conflict" });
+    expect(await db.owner`select 1 from agi.account`).toHaveLength(0);
   });
 
   it("lets a redemption retry after an abandoned claim lease expires", async () => {
@@ -253,7 +269,7 @@ describe("revocation", () => {
     const b = await onboard(a.admin);
     a.admin.failBan = true;
     expect((await revokeAccount(db.runtime, a.admin, { accountId: b.accountId, actor: { kind: "operator" } })).providerBanned).toBe(false);
-    const ctx = await evaluateAccess(db.runtime, new FakeSessionProvider(identity({ subject: b.subject })), "full");
+    const ctx = await evaluateAccess(db.runtime, new FakeSessionProvider(identity({ subject: b.subject, email: b.email })), "full");
     expect(ctx.decision).toMatchObject({ kind: "deny", reason: "revoked" });
     a.admin.failBan = false;
     expect((await cleanupMembership(db.runtime, a.admin)).bansFailed).toBe(0);
@@ -324,7 +340,7 @@ describe("access evaluation and sessions (real DB, mocked provider)", () => {
 
   it("enforces the idle timeout and then treats the session as ended", async () => {
     const m = await onboard();
-    const id = identity({ subject: m.subject });
+    const id = identity({ subject: m.subject, email: m.email });
     const provider = new FakeSessionProvider(id);
     expect((await evaluateAccess(db.runtime, provider, "full")).decision.kind).toBe("allow");
     await db.owner`update agi.session_activity set last_seen_at = now() - make_interval(secs => ${IDLE_TIMEOUT_MS / 1000 + 60}) where session_id = ${id.sessionId}`;
@@ -337,7 +353,7 @@ describe("access evaluation and sessions (real DB, mocked provider)", () => {
 
   it("enforces the absolute lifetime and a refresh cannot extend it", async () => {
     const m = await onboard();
-    const id = identity({ subject: m.subject, authenticatedAt: new Date(Date.now() - ABSOLUTE_LIFETIME_MS + 120_000) });
+    const id = identity({ subject: m.subject, email: m.email, authenticatedAt: new Date(Date.now() - ABSOLUTE_LIFETIME_MS + 120_000) });
     expect((await evaluateAccess(db.runtime, new FakeSessionProvider(id), "full")).decision.kind).toBe("allow");
     // A refreshed token for the same session reports a newer time; the stored anchor must win.
     const refreshed = { ...id, authenticatedAt: new Date() };
@@ -350,7 +366,7 @@ describe("access evaluation and sessions (real DB, mocked provider)", () => {
 
   it("sign-out ends application access even if the provider token is still presented", async () => {
     const m = await onboard();
-    const provider = new FakeSessionProvider(identity({ subject: m.subject }));
+    const provider = new FakeSessionProvider(identity({ subject: m.subject, email: m.email }));
     expect((await evaluateAccess(db.runtime, provider, "full")).decision.kind).toBe("allow");
     await endCurrentSession(db.runtime, provider);
     expect(provider.signedOut).toBe(1);
@@ -360,7 +376,7 @@ describe("access evaluation and sessions (real DB, mocked provider)", () => {
   it("revocation denies a session whose provider token is still valid", async () => {
     const a = await onboard();
     const b = await onboard(a.admin);
-    const provider = new FakeSessionProvider(identity({ subject: b.subject }));
+    const provider = new FakeSessionProvider(identity({ subject: b.subject, email: b.email }));
     expect((await evaluateAccess(db.runtime, provider, "full")).decision.kind).toBe("allow");
     await revokeAccount(db.runtime, a.admin, { accountId: b.accountId, actor: { kind: "operator" } });
     expect((await evaluateAccess(db.runtime, provider, "full")).decision).toMatchObject({ reason: "revoked" });
@@ -370,8 +386,8 @@ describe("access evaluation and sessions (real DB, mocked provider)", () => {
     const a = await onboard();
     const b = await onboard(a.admin);
     const shared = crypto.randomUUID();
-    expect((await evaluateAccess(db.runtime, new FakeSessionProvider(identity({ subject: a.subject, sessionId: shared })), "full")).decision.kind).toBe("allow");
-    expect((await evaluateAccess(db.runtime, new FakeSessionProvider(identity({ subject: b.subject, sessionId: shared })), "full")).decision).toMatchObject({ reason: "session_ended" });
+    expect((await evaluateAccess(db.runtime, new FakeSessionProvider(identity({ subject: a.subject, email: a.email, sessionId: shared })), "full")).decision.kind).toBe("allow");
+    expect((await evaluateAccess(db.runtime, new FakeSessionProvider(identity({ subject: b.subject, email: b.email, sessionId: shared })), "full")).decision).toMatchObject({ reason: "session_ended" });
   });
 });
 
@@ -392,6 +408,13 @@ describe("rate limiting", () => {
     const rule = { limit: 5, windowSeconds: 900 };
     const results = await Promise.all(Array.from({ length: 12 }, () => consumeRateLimit(db.newRuntimeClient(), "test", "burst", rule)));
     expect(results.filter(Boolean)).toHaveLength(5);
+  });
+
+  it("cleanup prunes stale rate-limit windows", async () => {
+    await consumeRateLimit(db.runtime, "test", "stale", { limit: 5, windowSeconds: 60 });
+    await db.owner`update agi.rate_limit set window_start = now() - interval '2 days'`;
+    await cleanupMembership(db.runtime, new FakeProviderAdmin());
+    expect(await db.owner`select 1 from agi.rate_limit`).toHaveLength(0);
   });
 
   it("stores only hashed keys", async () => {

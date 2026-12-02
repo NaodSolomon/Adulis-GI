@@ -36,6 +36,8 @@ export function parseServerConfig(env: Record<string, string | undefined>): Conf
     // Production must use TLS end to end (local hosts allowed only for smoke testing a production build).
     if (!secureOrLocal(e.APP_ORIGIN)) return { ok: false, invalid: ["APP_ORIGIN"] };
     if (!secureOrLocal(e.SUPABASE_URL)) return { ok: false, invalid: ["SUPABASE_URL"] };
+    // Without the platform's client-IP header all clients share one rate-limit bucket (D-28): refuse to run.
+    if (!e.TRUSTED_CLIENT_IP_HEADER) return { ok: false, invalid: ["TRUSTED_CLIENT_IP_HEADER"] };
   }
   return {
     ok: true,

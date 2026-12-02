@@ -1,7 +1,7 @@
 // Supabase implementation of the provider ports. Credential handling, password hashing, email verification
 // and TOTP are entirely Supabase's; AGI never stores or verifies passwords itself.
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
-import { ProviderUnavailableError, type ProviderAdmin, type SessionProvider } from "./ports";
+import { ProviderConflictError, ProviderUnavailableError, type ProviderAdmin, type SessionProvider } from "./ports";
 import type { VerifiedIdentity } from "./policy";
 
 function isMissingSession(error: { name?: string; status?: number } | null): boolean {
@@ -63,9 +63,18 @@ export function supabaseProviderAdmin(opts: { url: string; secretKey: string; pu
   }
 
   return {
-    async upsertFounderUser(email, password) {
+    async upsertFounderUser(email, password, canReuse) {
       const existing = await findUserIdByEmail(email);
       if (existing) {
+        // Never touch a provider user that is bound to a live AGI account (e.g. after a provider-side email change).
+        if (!(await canReuse(existing))) throw new ProviderConflictError();
+        // Re-onboarding: remove old factors so the new holder must enroll TOTP afresh.
+        const { data: factors, error: listError } = await admin.auth.admin.mfa.listFactors({ userId: existing });
+        if (listError) throw new ProviderUnavailableError();
+        for (const f of factors?.factors ?? []) {
+          const { error: delError } = await admin.auth.admin.mfa.deleteFactor({ id: f.id, userId: existing });
+          if (delError) throw new ProviderUnavailableError();
+        }
         const { error } = await admin.auth.admin.updateUserById(existing, { password, ban_duration: "none" });
         if (error) throw new ProviderUnavailableError();
         return { subject: existing };
@@ -76,6 +85,10 @@ export function supabaseProviderAdmin(opts: { url: string; secretKey: string; pu
     },
     async sendEmailVerification(email) {
       const { error } = await publicClient.auth.resend({ type: "signup", email, options: { emailRedirectTo: `${opts.appOrigin}/auth/confirm` } });
+      if (error) throw new ProviderUnavailableError();
+    },
+    async sendPasswordReset(email) {
+      const { error } = await publicClient.auth.resetPasswordForEmail(email, { redirectTo: `${opts.appOrigin}/auth/confirm` });
       if (error) throw new ProviderUnavailableError();
     },
     async banUser(subject) {

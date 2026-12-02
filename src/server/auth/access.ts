@@ -21,11 +21,11 @@ export interface AccessContext {
 
 export async function loadMembership(sql: Sql, subject: string): Promise<MembershipRecord | null> {
   // Prefer the live account; a revoked-only history yields "revoked".
-  const [row] = await sql<{ id: string; status: "active" | "revoked"; has_seat: boolean }[]>`
-    select a.id, a.status, exists (select 1 from agi.seat_reservation s where s.account_id = a.id and s.state = 'active') as has_seat
+  const [row] = await sql<{ id: string; email: string; status: "active" | "revoked"; has_seat: boolean }[]>`
+    select a.id, a.email, a.status, exists (select 1 from agi.seat_reservation s where s.account_id = a.id and s.state = 'active') as has_seat
       from agi.account a where a.auth_subject = ${subject}
      order by (a.status = 'active') desc, a.created_at desc limit 1`;
-  return row ? { accountId: row.id, status: row.status, hasActiveSeat: row.has_seat } : null;
+  return row ? { accountId: row.id, email: row.email, status: row.status, hasActiveSeat: row.has_seat } : null;
 }
 
 async function loadSession(sql: Sql, sessionId: string): Promise<SessionRecord | null> {

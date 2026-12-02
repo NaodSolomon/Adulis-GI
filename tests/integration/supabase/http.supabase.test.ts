@@ -35,6 +35,7 @@ beforeAll(async () => {
       SUPABASE_SECRET_KEY: env.secretKey,
       DATABASE_URL: db.runtimeUrl,
       APP_ORIGIN: ORIGIN,
+      TRUSTED_CLIENT_IP_HEADER: "x-test-client-ip",
     },
   });
   for (let i = 0; i < 120; i++) {
@@ -136,7 +137,7 @@ describe("HTTP boundary (real server, real local Supabase)", () => {
 
   it("denies a provider user who has no AGI membership", async () => {
     const email = `agi-http-outsider-${run}@example.test`;
-    const created = await admin().upsertFounderUser(email, PW);
+    const created = await admin().upsertFounderUser(email, PW, async () => true);
     const raw = (await import("@supabase/supabase-js")).createClient(env.url, env.secretKey, { auth: { persistSession: false } });
     await raw.auth.admin.updateUserById(created.subject, { email_confirm: true });
     const b = browser();

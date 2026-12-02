@@ -4,7 +4,7 @@ import { randomUUID } from "node:crypto";
 import type { Sql, TransactionSql } from "postgres";
 import { z } from "zod";
 import { recordAudit } from "./audit";
-import type { ProviderAdmin } from "./ports";
+import { ProviderConflictError, type ProviderAdmin } from "./ports";
 import { INVITATION_TTL_HOURS } from "./policy";
 import { hashToken, newInvitationToken, normalizeEmail, TOKEN_PATTERN } from "./tokens";
 
@@ -164,19 +164,22 @@ export async function redeemInvitation(
   }
 
   let subject: string;
+  const canReuse = async (candidate: string) =>
+    (await sql`select 1 from agi.account where auth_subject = ${candidate} and status = 'active'`).length === 0;
   try {
-    ({ subject } = await admin.upsertFounderUser(claim.email, input.password));
-  } catch {
+    ({ subject } = await admin.upsertFounderUser(claim.email, input.password, canReuse));
+  } catch (error) {
     await sql`update agi.invitation set claim_id = null, claim_expires_at = null where id = ${claim.invitationId} and claim_id = ${claimId}`;
-    await recordAudit(sql, { actorType: "system", action: "invitation.redeem.provider", targetType: "invitation", targetId: claim.invitationId, outcome: "failure", requestId: input.requestId });
-    return { ok: false, reason: "provider_error" };
+    const conflict = error instanceof ProviderConflictError;
+    await recordAudit(sql, { actorType: "system", action: "invitation.redeem.provider", targetType: "invitation", targetId: claim.invitationId, outcome: conflict ? "denied" : "failure", requestId: input.requestId, diff: { reason: conflict ? "identity_bound" : "provider_error" } });
+    return { ok: false, reason: conflict ? "conflict" : "provider_error" };
   }
 
   const committed = await sql
     .begin(async (tx) => {
-      const [inv] = await tx<{ claim_id: string | null; accepted_at: Date | null; revoked_at: Date | null }[]>`
-        select claim_id, accepted_at, revoked_at from agi.invitation where id = ${claim.invitationId} for update`;
-      if (!inv || inv.claim_id !== claimId || inv.accepted_at || inv.revoked_at) return null;
+      const [inv] = await tx<{ claim_id: string | null; accepted_at: Date | null; revoked_at: Date | null; live: boolean }[]>`
+        select claim_id, accepted_at, revoked_at, expires_at > now() as live from agi.invitation where id = ${claim.invitationId} for update`;
+      if (!inv || inv.claim_id !== claimId || inv.accepted_at || inv.revoked_at || !inv.live) return null;
       const [seat] = await tx<{ seat_no: number }[]>`
         select seat_no from agi.seat_reservation where invitation_id = ${claim.invitationId} and state = 'reserved' for update`;
       if (!seat) return null;
@@ -249,6 +252,7 @@ export async function revokeAccount(
 /** Releases expired reservations and re-applies provider bans for revoked accounts. Safe to run repeatedly. */
 export async function cleanupMembership(sql: Sql, admin: ProviderAdmin): Promise<{ bansFailed: number }> {
   await sql.begin((tx) => releaseExpiredReservations(tx));
+  await sql`delete from agi.rate_limit where window_start < now() - interval '1 day'`;
   const revoked = await sql<{ id: string; auth_subject: string }[]>`
     select id, auth_subject from agi.account a where status = 'revoked'
        and not exists (select 1 from agi.account b where b.auth_subject = a.auth_subject and b.status = 'active')`;

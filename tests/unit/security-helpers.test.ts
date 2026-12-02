@@ -44,7 +44,7 @@ describe("parseServerConfig (fail closed)", () => {
   };
 
   it("accepts a complete configuration and normalizes the origin", () => {
-    const r = parseServerConfig({ ...valid, APP_ORIGIN: "https://agi.example/some/path", NODE_ENV: "production" });
+    const r = parseServerConfig({ ...valid, APP_ORIGIN: "https://agi.example/some/path", NODE_ENV: "production", TRUSTED_CLIENT_IP_HEADER: "x-nf-client-connection-ip" });
     expect(r.ok && r.config.appOrigin).toBe("https://agi.example");
   });
 
@@ -61,7 +61,12 @@ describe("parseServerConfig (fail closed)", () => {
   it("requires TLS origins in production (local hosts excepted for smoke tests)", () => {
     expect(parseServerConfig({ ...valid, APP_ORIGIN: "http://agi.example", NODE_ENV: "production" }).ok).toBe(false);
     expect(parseServerConfig({ ...valid, SUPABASE_URL: "http://project.example", NODE_ENV: "production" }).ok).toBe(false);
-    expect(parseServerConfig({ ...valid, APP_ORIGIN: "http://127.0.0.1:3000", NODE_ENV: "production" }).ok).toBe(true);
+    expect(parseServerConfig({ ...valid, APP_ORIGIN: "http://127.0.0.1:3000", NODE_ENV: "production", TRUSTED_CLIENT_IP_HEADER: "x-test-client-ip" }).ok).toBe(true);
+  });
+
+  it("refuses to run in production without the trusted client-IP header (shared rate-limit bucket otherwise)", () => {
+    expect(parseServerConfig({ ...valid, NODE_ENV: "production" })).toEqual({ ok: false, invalid: ["TRUSTED_CLIENT_IP_HEADER"] });
+    expect(parseServerConfig({ ...valid }).ok).toBe(true); // development/test may run without it
   });
 });
 

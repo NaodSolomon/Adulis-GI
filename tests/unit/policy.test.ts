@@ -15,7 +15,7 @@ const identity = (o: Partial<VerifiedIdentity> = {}): VerifiedIdentity => ({
   hasVerifiedTotp: true,
   ...o,
 });
-const member: MembershipRecord = { accountId: "acc-1", status: "active", hasActiveSeat: true };
+const member: MembershipRecord = { accountId: "acc-1", email: "a@example.invalid", status: "active", hasActiveSeat: true };
 const input = (o: Partial<AccessInput> = {}): AccessInput => ({
   configured: true, identity: identity(), membership: member, session: null, now, requirement: "full", ...o,
 });
@@ -41,6 +41,12 @@ describe("decideAccess", () => {
   it("denies a provider-authenticated user without AGI membership (provider session alone is insufficient)", () => {
     expect(reason(input({ membership: null }))).toBe("not_member");
     expect(reason(input({ membership: { ...member, hasActiveSeat: false } }))).toBe("not_member");
+  });
+
+  it("denies an identity whose provider email no longer matches the invited membership", () => {
+    expect(reason(input({ identity: identity({ email: "changed@example.invalid" }) }))).toBe("not_member");
+    expect(reason(input({ identity: identity({ email: null }) }))).toBe("not_member");
+    expect(reason(input({ identity: identity({ email: "A@Example.INVALID" }) }))).toBe("allow");
   });
 
   it("denies revoked accounts before any other check", () => {

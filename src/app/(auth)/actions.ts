@@ -2,6 +2,7 @@
 // Authentication Server Actions. Each action: same-origin check, rate limit, strict validation,
 // generic errors (no account enumeration), audit without secrets.
 import { redirect } from "next/navigation";
+import { after } from "next/server";
 import { z } from "zod";
 import { recordAudit } from "@/server/auth/audit";
 import { endCurrentSession } from "@/server/auth/access";
@@ -9,7 +10,7 @@ import { emailSchema, inspectInvitation, passwordSchema, redeemInvitation } from
 import { consumeRateLimit, RATE_RULES } from "@/server/auth/rate-limit";
 import { safeNextPath } from "@/server/auth/redirect";
 import {
-  getConfig, getProviderAdmin, getSessionProvider, getSql, getSupabase, isSameOrigin, requestMeta, requireFounderPage,
+  getProviderAdmin, getSessionProvider, getSql, getSupabase, isSameOrigin, requestMeta, requireFounderPage,
 } from "@/server/auth/runtime";
 import { hashIdentifier, normalizeEmail } from "@/server/auth/tokens";
 
@@ -59,16 +60,16 @@ export async function signInAction(_prev: FormState, form: FormData): Promise<Fo
 export async function requestPasswordResetAction(_prev: FormState, form: FormData): Promise<FormState> {
   if (!(await isSameOrigin())) return BAD_REQUEST;
   const sql = getSql();
-  const supabase = await getSupabase();
-  const config = getConfig();
-  if (!sql || !supabase || !config) return UNAVAILABLE;
+  const admin = getProviderAdmin();
+  if (!sql || !admin) return UNAVAILABLE;
   const email = normalizeEmail(field(form, "email"));
   const generic: FormState = { message: "If an account exists for that address, a reset link is on its way." };
   if (!emailSchema.safeParse(email).success) return generic;
   if (!(await consumeRateLimit(sql, "reset:email", email, RATE_RULES.passwordResetPerEmail))) return generic;
   // Only AGI members get reset emails; the response is identical either way.
   const [member] = await sql`select 1 from agi.account where email = ${email} and status = 'active'`;
-  if (member) await supabase.auth.resetPasswordForEmail(email, { redirectTo: `${config.appOrigin}/auth/confirm` });
+  // Sent after the response so members and non-members are indistinguishable by timing.
+  if (member) after(() => admin.sendPasswordReset(email).catch(() => undefined));
   return generic;
 }
 
@@ -136,7 +137,7 @@ export async function resendVerificationAction(_prev: FormState, form: FormData)
   if (!emailSchema.safeParse(email).success) return generic;
   if (!(await consumeRateLimit(sql, "verify:email", email, RATE_RULES.verificationResendPerEmail))) return generic;
   const [member] = await sql`select 1 from agi.account where email = ${email} and status = 'active'`;
-  if (member) await admin.sendEmailVerification(email).catch(() => undefined);
+  if (member) after(() => admin.sendEmailVerification(email).catch(() => undefined));
   return generic;
 }
 
